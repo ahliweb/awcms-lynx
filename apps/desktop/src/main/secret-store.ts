@@ -3,11 +3,16 @@
  * host's `secureStorage`.
  *
  * Lynxtron 0.0.30 exposes no OS keyring or `safeStorage` API (checked in
- * node_modules/@lynx-js/lynxtron/apis), so nothing here is encrypted. What it
+ * node_modules/@lynx-js/lynxtron/apis: no encrypt, keychain or credential
+ * surface), so nothing here is encrypted (ADR-0007). What it
  * does provide: an owner-only file (0o600 inside a 0o700 directory on macOS;
  * on Windows the per-user %APPDATA% ACL is the protection, `mode` is ignored),
  * atomic writes, and a hard cap on size. The host reports `secureStorage:
  * 'app-file'` so the app never calls the session "secure".
+ *
+ * A file that cannot be parsed is deleted (after a log line that never carries
+ * its content), not kept: a `.corrupt` copy could hold a bearer that outlives
+ * sign-out in a file nothing reads or removes.
  *
  * Pure Node (no Lynxtron import) so it can be unit-tested with `bun test`.
  */
@@ -35,10 +40,12 @@ export class SecretStoreError extends Error {
 
 export class FileSecretStore {
   readonly #file: string;
+  readonly #log: (message: string) => void;
   #entries: Map<string, string> | null = null;
 
-  constructor(file: string) {
+  constructor(file: string, log: (message: string) => void = (m) => console.warn(m)) {
     this.#file = file;
+    this.#log = log;
   }
 
   get(key: string): string | null {
@@ -66,6 +73,8 @@ export class FileSecretStore {
   #load(): Map<string, string> {
     if (this.#entries) return this.#entries;
     const entries = new Map<string, string>();
+    // Versions before ADR-0007 kept a `.corrupt` copy; never leave one behind.
+    this.#discard(`${this.#file}.corrupt`);
     if (existsSync(this.#file)) {
       try {
         const parsed: unknown = JSON.parse(readFileSync(this.#file, 'utf8'));
@@ -77,17 +86,31 @@ export class FileSecretStore {
         }
       } catch (error) {
         // A truncated or hand-edited file must not lock the user out for good:
-        // keep it for inspection and start empty (the user signs in again).
-        try {
-          renameSync(this.#file, `${this.#file}.corrupt`);
-        } catch {
-          // Nothing more to do; the next write replaces it.
-        }
+        // log the event (never the content), delete the file and start empty
+        // (the user signs in again).
+        this.#log(
+          `awcms-lynx: secure-storage file is unreadable and was deleted (${error instanceof Error ? error.name : 'error'})`,
+        );
+        this.#discard(this.#file);
         if (error instanceof SecretStoreError) throw error;
       }
     }
     this.#entries = entries;
     return entries;
+  }
+
+  /** Remove a file; if removal fails, blank it first so no token stays readable. */
+  #discard(file: string): void {
+    if (!existsSync(file)) return;
+    try {
+      rmSync(file, { force: true });
+    } catch {
+      try {
+        writeFileSync(file, '');
+      } catch {
+        // Nothing more can be done; the next write replaces the main file.
+      }
+    }
   }
 
   #persist(next: Map<string, string>): void {
