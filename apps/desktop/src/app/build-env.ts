@@ -16,4 +16,6 @@ export const BUILD_DEFAULTS: Partial<RuntimeConfig> = {
   locale: import.meta.env.PUBLIC_AWCMS_LOCALE === 'en' ? 'en' : 'id',
   appName: import.meta.env.PUBLIC_AWCMS_APP_NAME ?? 'AWCMS Lynx',
   environment: import.meta.env.MODE === 'production' ? 'production' : 'development',
+  // Offline-LAN products only: lets a production build use http to a LAN / .local backend.
+  allowInsecureLanHttp: import.meta.env.PUBLIC_AWCMS_ALLOW_INSECURE_LAN_HTTP === 'true',
 };

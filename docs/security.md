@@ -11,11 +11,28 @@ Threat model, controls, and the standards they answer to. The backend is the sec
 | Backend secrets (machine credentials, provider keys) | Shipped inside a bundle | Not supported by design: `PUBLIC_*` only; the catalog uses the public storefront index instead of a machine token (`docs/backend-integration.md`) |
 | Other tenants' / users' data (BOLA/IDOR) | Client sends another id | The backend enforces ABAC + RLS on every request; the client never decides access |
 | Host capabilities | A compromised bundle opens `javascript:`/`intent:` URLs or reads other keys | Hosts re-validate: key namespace `awcms-lynx:*`, value ≤ 16 KiB, `link.open` http/https only (ADR-0003 D3) |
-| Transport | Interception | `normaliseBaseUrl` refuses non-https except loopback/private LAN; native hosts keep platform TLS defaults (ATS, Network Security Config) |
+| Transport | Interception (adversary-in-the-middle on hostile Wi-Fi, mDNS spoofing of `*.local`) | `normaliseBaseUrl` refuses non-https; a production build allows plain http only for loopback, LAN needs an explicit build flag ([Transport](#transport-tls-and-certificate-pinning)); native hosts keep platform TLS defaults (ATS, Network Security Config) |
 | Rendering injected markup | XSS through search snippets | Lynx `<text>` renders text, not HTML; `snippetToText()` strips tags and decodes entities |
 | Web host | XSS stealing the browser-stored session | CSP and security headers in `apps/web/deploy/`; `sessionStorage` by default for staff; same-origin API |
 | Request tracing on Web | A custom header forces a CORS preflight the backends refuse | `X-Correlation-ID` is not sent on the Web target, only on native targets; the proxy-only rule stays; error objects never carry the bearer or request headers (ADR-0005) |
 | Abuse | Credential stuffing, OTP brute force | Server-side limits (login 20/min, OTP 5/h); the app shows `Retry-After` |
+
+## Transport: TLS and certificate pinning
+
+`normaliseBaseUrl` (`packages/platform/src/runtime-config.ts`) decides which backend URLs the app will talk to. It runs for `apiBaseUrl` and `storefrontOrigin`, whether the value came from the build or from the host's `globalProps`.
+
+| Build | Plain `http` accepted for | Everything else |
+| --- | --- | --- |
+| Production (`MODE=production`, or `environment: production` from either layer) | loopback only: `localhost`, `127.0.0.0/8`, `[::1]` | https |
+| Production with `PUBLIC_AWCMS_ALLOW_INSECURE_LAN_HTTP=true` | loopback, plus private LAN (`10/8`, `172.16/12`, `192.168/16`) and `*.local` | https |
+| Development | loopback, plus private LAN and `*.local` (including the Android emulator alias `10.0.2.2`) | https |
+
+- **Why loopback only in release.** A bearer token sent over cleartext on a shared or hostile network can be read or replayed, and a `*.local` name can be answered by anyone on the segment. Loopback never leaves the device. `10.0.2.2` is not loopback: on a real device it is just another address in `10.0.0.0/8`, so a release build treats it as LAN.
+- **The offline-LAN flag.** `PUBLIC_AWCMS_ALLOW_INSECURE_LAN_HTTP` is read at build time only (`apps/mobile`, `apps/desktop`); `globalProps` cannot set it, and a host cannot relax a production build by passing `environment: development` (production from either layer wins). Set it only for products whose whole deployment is an isolated LAN (the AWCMS offline-LAN profile) and say so in the product's own security notes. The default is off.
+- **IPv4 hosts are validated.** Each octet must be 0-255 without leading zeros, so `10.0.0.999`, `010.0.0.1` and `127.0.0.1.evil.example` are not treated as local.
+- **No certificate pinning in the template.** TLS relies on the operating system / browser trust store (ATS, Network Security Config, platform keyrings). Pinning is a deliberate non-default: a pin that expires or rotates without an app update locks every installed copy out of the backend, it needs a rollout and a backup-pin process each product must own, and the backend and its certificates belong to the derived product (ADR-0001 D2). A product should add pinning (on native hosts, through Network Security Config `pin-set` on Android and `NSPinnedDomains` on iOS) when it handles data whose compromise is costly, such as sensitive personal data under a DPIA, payments or staff-privileged sessions; when threat modelling includes a device with a user-installed or enterprise-managed root CA; or when a regulator or customer requires it. It then owns pin rotation, backup pins and an emergency unpin path.
+
+Maps to MITRE ATT&CK T1557 (adversary-in-the-middle), OWASP MASVS-NETWORK and ISO/IEC 27002:2022 8.20 and 8.24.
 
 ## Rules for contributors
 
