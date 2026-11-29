@@ -8,12 +8,12 @@
  *            /feed.json to the AWCMS backend so the browser stays same-origin.
  *   preview  like dev, plus the production security headers below.
  */
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from '@rsbuild/core';
 import { renderHtmlShell, safeThemeColor } from './html-template.ts';
+import { buildCsp } from './src/csp.ts';
 import { resolveHtmlLang } from './src/host-config.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -41,63 +41,13 @@ const htmlTemplatePath = path.join(here, 'node_modules/.cache/awcms-lynx-web/ind
 mkdirSync(path.dirname(htmlTemplatePath), { recursive: true });
 writeFileSync(htmlTemplatePath, renderHtmlShell({ lang, appName, themeColor }));
 
-function origin(raw: string | undefined): string | null {
-  if (!raw) return null;
-  try {
-    return new URL(raw).origin;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * The one inline script web-core 0.26.5 puts into the sandboxed iframe it runs
- * the main-thread script in (dist/client/mainthread/createIFrameRealm.js).
- * A CSP hash allows exactly this script without 'unsafe-inline'. Re-check the
- * text (and this hash) whenever @lynx-js/web-core is upgraded.
- */
-const MTS_READY_SCRIPT = 'parent.postMessage("lynx:mtsready","*")';
-const MTS_READY_HASH = `'sha256-${createHash('sha256').update(MTS_READY_SCRIPT).digest('base64')}'`;
-
-/**
- * Content-Security-Policy for the built page, verified in Chromium against
- * main.web.bundle (each source below was removed in turn; the app failed
- * without it unless noted). Keep deploy/Caddyfile.example and
- * deploy/nginx.conf.example in sync with this list.
- *
- *  - script-src 'unsafe-eval':  web-core's background worker builds the app's
- *                               JS with `new Function`. Only same-origin /
- *                               blob: bundle code is ever evaluated.
- *  - script-src blob:           web-core loads decoded bundle chunks from blob: URLs.
- *  - script-src <hash>:         the iframe bootstrap script above.
- *  - script-src 'wasm-unsafe-eval': web-core compiles WebAssembly; implied by
- *                               'unsafe-eval' today, listed so dropping
- *                               'unsafe-eval' later is a one-line change.
- *  - style-src 'unsafe-inline' + blob: Lynx writes element styles inline and
- *                               attaches a blob: stylesheet in the shadow root.
- *  - connect-src blob:          web-core reads the blob: chunks with XHR.
- *  - worker-src 'self':         web-core's workers are same-origin modules.
- */
 function contentSecurityPolicy(): string {
-  const connect = new Set(["'self'", 'blob:']);
-  for (const name of ['PUBLIC_AWCMS_API_BASE_URL', 'PUBLIC_AWCMS_STOREFRONT_ORIGIN']) {
-    const o = origin(setting(name));
-    if (o) connect.add(o);
-  }
-  return [
-    "default-src 'self'",
-    `script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob: ${MTS_READY_HASH}`,
-    "worker-src 'self'",
-    "style-src 'self' 'unsafe-inline' blob:",
-    "img-src 'self' data: blob: https:",
-    "font-src 'self' data:",
-    "media-src 'self' blob: https:",
-    `connect-src ${[...connect].join(' ')}`,
-    "object-src 'none'",
-    "base-uri 'none'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ].join('; ');
+  return buildCsp({
+    apiBaseUrl: setting('PUBLIC_AWCMS_API_BASE_URL'),
+    storefrontOrigin: setting('PUBLIC_AWCMS_STOREFRONT_ORIGIN'),
+    mediaOrigins: setting('PUBLIC_AWCMS_MEDIA_ORIGINS'),
+    allowHttpsMedia: setting('PUBLIC_AWCMS_CSP_ALLOW_HTTPS_MEDIA') === 'true',
+  });
 }
 
 export default defineConfig(({ command }) => {

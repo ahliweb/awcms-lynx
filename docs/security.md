@@ -13,7 +13,7 @@ Threat model, controls, and the standards they answer to. The backend is the sec
 | Host capabilities | A compromised bundle opens `javascript:`/`intent:` URLs or reads other keys | Hosts re-validate: key namespace `awcms-lynx:*`, value ≤ 16 KiB, `link.open` http/https only (ADR-0003 D3) |
 | Transport | Interception (adversary-in-the-middle on hostile Wi-Fi, mDNS spoofing of `*.local`) | `normaliseBaseUrl` refuses non-https; a production build allows plain http only for loopback, LAN needs an explicit build flag ([Transport](#transport-tls-and-certificate-pinning)); native hosts keep platform TLS defaults (ATS, Network Security Config) |
 | Rendering injected markup | XSS through search snippets | Lynx `<text>` renders text, not HTML; `snippetToText()` strips tags and decodes entities |
-| Web host | XSS stealing the browser-stored session | CSP and security headers in `apps/web/deploy/`; `sessionStorage` by default for staff; same-origin API |
+| Web host | XSS stealing the browser-stored session | CSP and security headers in `apps/web/deploy/` (one nginx snippet for every location incl. `/api/`; `'unsafe-eval'` still required by web-core, images/media limited to configured origins, `https:` opt-in); `sessionStorage` by default for staff; same-origin API |
 | Request tracing on Web | A custom header forces a CORS preflight the backends refuse | `X-Correlation-ID` is not sent on the Web target, only on native targets; the proxy-only rule stays; error objects never carry the bearer or request headers (ADR-0005) |
 | Abuse | Credential stuffing, OTP brute force | Server-side limits (login 20/min, OTP 5/h); the app shows `Retry-After` |
 
