@@ -9,10 +9,17 @@ if (plan.errors.length > 0) {
   process.exit(1);
 }
 
-const result = spawnSync('lynxtron-builder', ['--publish', 'never', ...plan.args], {
-  stdio: 'inherit',
-  shell: process.platform === 'win32',
-});
+// Run the local lynxtron-builder bin through the Bun executable running this script
+// (`bun x` resolves node_modules/.bin). Bun is a real executable on every platform, so no
+// shell is needed: a shell would re-parse the arguments (the artifact-name overrides contain
+// `${...}` macros) and is an argument-injection path on Windows.
+const result = spawnSync(
+  process.execPath,
+  ['x', 'lynxtron-builder', '--publish', 'never', ...plan.args],
+  {
+    stdio: 'inherit',
+  },
+);
 if (result.error) {
   console.error(`pack: could not run lynxtron-builder: ${result.error.message}`);
   process.exit(1);
