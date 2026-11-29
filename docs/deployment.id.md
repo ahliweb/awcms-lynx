@@ -16,8 +16,8 @@ Satu sumber, enam target yang dapat dikirim. Setiap target terdiri dari **host**
 | iOS | `hosts/ios` (Swift, LynxView via CocoaPods) | IPA dengan bundle sebagai resource | sama, dari proyek demo Swift; signing, App Store Connect | [`hosts/ios/README.md`](../hosts/ios/README.md) |
 | HarmonyOS | `hosts/harmony` (ArkTS) | HAP dengan bundle di `rawfile` | sama, dari proyek demo Harmony; signing DevEco, AppGallery | [`hosts/harmony/README.md`](../hosts/harmony/README.md) |
 | Web | `apps/web` (`<lynx-view>`) | file statis `apps/web/dist/` | `bun run build`; sajikan di balik reverse proxy yang meneruskan `/api` dan `/feed.json` ke backend, dengan CSP dan header di `apps/web/deploy/` | [`apps/web/README.md`](../apps/web/README.md) |
-| macOS | `apps/desktop` (Lynxtron) | `.dmg` / `.zip` | `bun run build:desktop`, `bun run --cwd apps/desktop pack` di Mac; signing Developer ID dan notarisasi | [`apps/desktop/README.md`](../apps/desktop/README.md) |
-| Windows | `apps/desktop` (Lynxtron) | installer NSIS | sama di Windows; signing Authenticode | [`apps/desktop/README.md`](../apps/desktop/README.md) |
+| macOS | `apps/desktop` (Lynxtron) | `.dmg` / `.zip` | `bun run build:desktop`, `bun run --cwd apps/desktop pack` di Mac; signing Developer ID dan notarisasi (tanpa identitas, `pack` melabeli berkas `*-UNSIGNED.*`; checklist rilis ada di README) | [`apps/desktop/README.md`](../apps/desktop/README.md) |
+| Windows | `apps/desktop` (Lynxtron) | installer NSIS | sama di Windows; signing Authenticode (berkas tanpa tanda tangan berlabel `*-UNSIGNED.*`) | [`apps/desktop/README.md`](../apps/desktop/README.md) |
 | Pengembangan di ponsel | Lynx Explorer | URL dev-server | `bun run dev`, pindai kode QR | [Panduan cepat Lynx](https://lynxjs.org/guide/start/quick-start.html) |
 
 Lynx Explorer adalah sandbox khusus untuk pengembangan: ia tidak memiliki `AwcmsHostBridge`, sehingga session hanya tersimpan di memori dan layar Settings menyatakan hal tersebut.

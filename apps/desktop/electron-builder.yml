@@ -1,5 +1,8 @@
 # Packaging for macOS and Windows with @lynx-js/lynxtron-builder (an electron-builder
-# wrapper). `bun run pack` builds first, then packages dist/desktop into dist/.
+# wrapper). `bun run pack` builds first, then packages dist/desktop into dist/ through
+# scripts/pack.ts, which decides signed vs UNSIGNED from the environment (scripts/pack-plan.ts).
+# The template holds no signing identity or secret (ADR-0001 D2); the release checklist is in
+# README.md "Release checklist: signing, notarisation and provenance".
 #
 # appId / productName are placeholders: a derived app MUST change them (and keep
 # productName in step with PUBLIC_AWCMS_APP_NAME, which names the window).
@@ -29,20 +32,17 @@ mac:
     - target: zip
       arch: [x64, arm64]
   artifactName: ${productName}-v${version}-mac-${arch}.${ext}
-  # TODO(derived app): code signing + notarisation. Unsigned builds are blocked by
-  # Gatekeeper on other Macs. Replace `identity: null` with your "Developer ID
-  # Application" identity, then add:
-  #   hardenedRuntime: true
-  #   notarize: true            # needs APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID
-  #   entitlements / entitlementsInherit: <plist files> (check what the Lynxtron runtime needs)
-  identity: null
+  # Signing: no identity is set here. electron-builder picks it up from CSC_LINK / CSC_NAME in the
+  # derived app's CI; with none set, scripts/pack.ts passes identity=null and labels the files
+  # *-UNSIGNED.*. Hardened runtime and notarisation are switched on by pack.ts when an identity
+  # is present. Add entitlements / entitlementsInherit plists here if the Lynxtron runtime needs them.
 win:
   target:
     - target: nsis
       arch: [x64]
   artifactName: ${productName}-v${version}-win-${arch}.${ext}
-  # TODO(derived app): Authenticode signing (certificateSubjectName / Azure Trusted Signing)
-  # so SmartScreen does not warn on first run.
+  # Authenticode: WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD in the derived app's CI (or add
+  # azureSignOptions for Azure Trusted Signing). Without them pack.ts labels the files *-UNSIGNED.*.
 nsis:
   artifactName: ${productName}-v${version}-win-${arch}-Setup.${ext}
   oneClick: false

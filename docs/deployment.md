@@ -14,8 +14,8 @@ One source, six shippable targets. Each target is a **host** plus the bundle it 
 | iOS | `hosts/ios` (Swift, LynxView via CocoaPods) | IPA with the bundle as a resource | same, from the Swift demo project; signing, App Store Connect | [`hosts/ios/README.md`](../hosts/ios/README.md) |
 | HarmonyOS | `hosts/harmony` (ArkTS) | HAP with the bundle in `rawfile` | same, from the Harmony demo project; DevEco signing, AppGallery | [`hosts/harmony/README.md`](../hosts/harmony/README.md) |
 | Web | `apps/web` (`<lynx-view>`) | `apps/web/dist/` static files | `bun run build`; serve behind a reverse proxy that forwards `/api` and `/feed.json` to the backend, with the CSP and headers in `apps/web/deploy/` | [`apps/web/README.md`](../apps/web/README.md) |
-| macOS | `apps/desktop` (Lynxtron) | `.dmg` / `.zip` | `bun run build:desktop`, `bun run --cwd apps/desktop pack` on a Mac; Developer ID signing + notarisation | [`apps/desktop/README.md`](../apps/desktop/README.md) |
-| Windows | `apps/desktop` (Lynxtron) | NSIS installer | same on Windows; Authenticode signing | [`apps/desktop/README.md`](../apps/desktop/README.md) |
+| macOS | `apps/desktop` (Lynxtron) | `.dmg` / `.zip` | `bun run build:desktop`, `bun run --cwd apps/desktop pack` on a Mac; Developer ID signing + notarisation (without an identity `pack` labels the files `*-UNSIGNED.*`; release checklist in the README) | [`apps/desktop/README.md`](../apps/desktop/README.md) |
+| Windows | `apps/desktop` (Lynxtron) | NSIS installer | same on Windows; Authenticode signing (unsigned files are labelled `*-UNSIGNED.*`) | [`apps/desktop/README.md`](../apps/desktop/README.md) |
 | Development on a phone | Lynx Explorer | dev-server URL | `bun run dev`, scan the QR code | [Lynx quick start](https://lynxjs.org/guide/start/quick-start.html) |
 
 Lynx Explorer is a sandbox for development only: it has no `AwcmsHostBridge`, so sessions live in memory and the Settings screen says so.
