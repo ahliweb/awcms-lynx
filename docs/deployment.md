@@ -37,7 +37,7 @@ Lynx Explorer is a sandbox for development only: it has no `AwcmsHostBridge`, so
 ## Release checklist (per product)
 
 - [ ] App ids, names and icons replaced (`id.ahliweb.awcms.lynx` placeholders).
-- [ ] Production `PUBLIC_AWCMS_API_BASE_URL` is https; cleartext/ATS exceptions only in debug builds.
+- [ ] Production `PUBLIC_AWCMS_API_BASE_URL` is https (plain http only for loopback); cleartext/ATS exceptions only in debug builds. `PUBLIC_AWCMS_ALLOW_INSECURE_LAN_HTTP` is unset unless the product is an isolated offline-LAN deployment ([Security](security.md#transport-tls-and-certificate-pinning)). Certificate pinning is a product decision, not a template default.
 - [ ] PoC results recorded per target in the product's `docs/status.md` (build, secure storage, sign-in/out, accessibility with screen readers, low-end device performance, offline behaviour).
 - [ ] Signing configured; release builds load only the packaged bundle (no dev-server URL).
 - [ ] `bun run check` green; version tagged from the changesets.

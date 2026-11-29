@@ -7,7 +7,7 @@ bun install                       # Bun 1.4.4+, Node 22.18+ also required (ADR-0
 cp .env.example apps/mobile/.env  # and apps/web/.env, apps/desktop/.env as needed
 ```
 
-Point `PUBLIC_AWCMS_API_BASE_URL` at a backend you run locally: `ahliweb/awcms` (`bun run dev`, port 4321) or `ahliweb/awcms-one` (`bun run db:up && bun run --cwd apps/cms dev`, plus the storefront for the catalog index). On the Android emulator the host machine is `10.0.2.2`; on a physical phone use the machine's LAN IP (http is accepted only for loopback and private-LAN addresses).
+Point `PUBLIC_AWCMS_API_BASE_URL` at a backend you run locally: `ahliweb/awcms` (`bun run dev`, port 4321) or `ahliweb/awcms-one` (`bun run db:up && bun run --cwd apps/cms dev`, plus the storefront for the catalog index). On the Android emulator the host machine is `10.0.2.2`; on a physical phone use the machine's LAN IP (plain http is accepted in development builds for loopback and private-LAN addresses; a production build accepts it for loopback only unless `PUBLIC_AWCMS_ALLOW_INSECURE_LAN_HTTP=true` is set at build time, see [Security](security.md#transport-tls-and-certificate-pinning)).
 
 ## Daily loop
 

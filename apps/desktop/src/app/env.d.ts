@@ -8,6 +8,7 @@ declare global {
     readonly PUBLIC_AWCMS_TENANT_ID?: string;
     readonly PUBLIC_AWCMS_LOCALE?: string;
     readonly PUBLIC_AWCMS_APP_NAME?: string;
+    readonly PUBLIC_AWCMS_ALLOW_INSECURE_LAN_HTTP?: string;
   }
 }
 

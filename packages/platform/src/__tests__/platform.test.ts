@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { createHostBridge, createMemoryHostBridge, createSecureKeyValueStore } from '../bridge.ts';
 import { HOST_BRIDGE_MODULE, parseHostReply, validateHostParams } from '../contract.ts';
-import { normaliseBaseUrl, RuntimeConfigError, resolveRuntimeConfig } from '../runtime-config.ts';
+import {
+  type BaseUrlPolicy,
+  isLoopbackHost,
+  isPrivateLanHost,
+  normaliseBaseUrl,
+  RuntimeConfigError,
+  resolveRuntimeConfig,
+} from '../runtime-config.ts';
 
 describe('parseHostReply', () => {
   test('accepts an object and its JSON string identically', () => {
@@ -117,14 +124,7 @@ describe('runtime config', () => {
       storefrontOrigin: null,
     });
   });
-  test('refuses plain http outside loopback/LAN, credentials and junk', () => {
-    expect(normaliseBaseUrl('http://192.168.1.20:4321', 'apiBaseUrl')).toBe(
-      'http://192.168.1.20:4321',
-    );
-    expect(normaliseBaseUrl('http://10.0.2.2:4321/', 'apiBaseUrl')).toBe('http://10.0.2.2:4321');
-    expect(() => normaliseBaseUrl('http://cms.example.id', 'apiBaseUrl')).toThrow(
-      RuntimeConfigError,
-    );
+  test('refuses credentials, query strings and non-http schemes', () => {
     expect(() => normaliseBaseUrl('https://u:p@cms.example.id', 'apiBaseUrl')).toThrow(
       /credentials/,
     );
@@ -132,6 +132,154 @@ describe('runtime config', () => {
     expect(() => normaliseBaseUrl('ftp://cms.example.id', 'apiBaseUrl')).toThrow(
       RuntimeConfigError,
     );
+    expect(normaliseBaseUrl('https://cms.example.id/api/', 'apiBaseUrl')).toBe(
+      'https://cms.example.id/api',
+    );
+  });
+
+  describe('plain http policy', () => {
+    const release: BaseUrlPolicy = { environment: 'production', allowInsecureLanHttp: false };
+    const releaseLan: BaseUrlPolicy = { environment: 'production', allowInsecureLanHttp: true };
+    const dev: BaseUrlPolicy = { environment: 'development', allowInsecureLanHttp: false };
+    const accepts = (url: string, policy?: BaseUrlPolicy) => {
+      expect(normaliseBaseUrl(url, 'apiBaseUrl', policy)).toBe(url);
+    };
+    const refuses = (url: string, policy?: BaseUrlPolicy) => {
+      expect(() => normaliseBaseUrl(url, 'apiBaseUrl', policy)).toThrow(RuntimeConfigError);
+    };
+    const loopback = [
+      'http://localhost:4321',
+      'http://127.0.0.1:4321',
+      'http://127.255.255.254',
+      'http://[::1]:4321',
+    ];
+    const lan = [
+      'http://192.168.1.20:4321',
+      'http://10.1.2.3',
+      'http://10.0.2.2:4321',
+      'http://172.16.0.5',
+      'http://172.31.255.255',
+      'http://kasir.local:4321',
+    ];
+
+    test('a release build (and the default policy) accepts http only on loopback', () => {
+      for (const url of loopback) {
+        accepts(url, release);
+        accepts(url);
+      }
+      for (const url of lan) {
+        refuses(url, release);
+        refuses(url);
+      }
+      refuses('http://cms.example.id', release);
+    });
+
+    test('the emulator alias 10.0.2.2 is LAN, not loopback, in a release build', () => {
+      refuses('http://10.0.2.2:4321', release);
+      accepts('http://10.0.2.2:4321', releaseLan);
+      accepts('http://10.0.2.2:4321', dev);
+    });
+
+    test('the offline-LAN flag opens private LAN and .local, never the internet', () => {
+      for (const url of [...loopback, ...lan]) accepts(url, releaseLan);
+      refuses('http://cms.example.id', releaseLan);
+      refuses('http://172.32.0.1', releaseLan);
+      refuses('http://172.15.0.1', releaseLan);
+      refuses('http://192.169.0.1', releaseLan);
+      refuses('http://11.0.0.1', releaseLan);
+    });
+
+    test('a development build accepts loopback and LAN, still not the internet', () => {
+      for (const url of [...loopback, ...lan]) accepts(url, dev);
+      refuses('http://cms.example.id', dev);
+    });
+
+    test('https is accepted everywhere', () => {
+      for (const policy of [release, releaseLan, dev]) accepts('https://cms.example.id', policy);
+    });
+
+    test('IPv4 octets are validated, so out-of-range and lookalike hosts are not "local"', () => {
+      for (const url of [
+        'http://10.0.0.999',
+        'http://10.256.0.1',
+        'http://192.168.1.300',
+        'http://172.16.0.256',
+        'http://127.0.0.256',
+        'http://010.0.0.1',
+        'http://127.1',
+        'http://10.0.0.1.evil.example',
+        'http://127.0.0.1.evil.example',
+        'http://localhost.evil.example',
+        'http://evil.example.local.example',
+      ]) {
+        refuses(url, dev);
+        refuses(url, releaseLan);
+      }
+      expect(isLoopbackHost('127.0.0.256')).toBe(false);
+      expect(isPrivateLanHost('10.0.0.999')).toBe(false);
+      expect(isPrivateLanHost('172.16.0.1')).toBe(true);
+    });
+
+    test('the error tells a release build how to opt in, a dev build does not', () => {
+      expect(() => normaliseBaseUrl('http://192.168.1.2', 'apiBaseUrl', release)).toThrow(
+        /PUBLIC_AWCMS_ALLOW_INSECURE_LAN_HTTP/,
+      );
+      expect(() => normaliseBaseUrl('http://cms.example.id', 'apiBaseUrl', dev)).toThrow(
+        /loopback \/ private LAN/,
+      );
+    });
+  });
+
+  describe('resolveRuntimeConfig applies the policy', () => {
+    const lanUrl = 'http://192.168.1.20:4321';
+    test('a production build refuses a LAN backend unless the build flag is set', () => {
+      expect(() => resolveRuntimeConfig({ apiBaseUrl: lanUrl, environment: 'production' })).toThrow(
+        /apiBaseUrl/,
+      );
+      expect(
+        resolveRuntimeConfig({
+          apiBaseUrl: lanUrl,
+          environment: 'production',
+          allowInsecureLanHttp: true,
+        }),
+      ).toMatchObject({ apiBaseUrl: lanUrl, allowInsecureLanHttp: true });
+    });
+    test('a production build still accepts loopback; development accepts LAN', () => {
+      expect(
+        resolveRuntimeConfig({ apiBaseUrl: 'http://localhost:4321', environment: 'production' }),
+      ).toMatchObject({ environment: 'production' });
+      expect(resolveRuntimeConfig({ apiBaseUrl: lanUrl })).toMatchObject({
+        environment: 'development',
+        apiBaseUrl: lanUrl,
+        allowInsecureLanHttp: false,
+      });
+    });
+    test('globalProps cannot relax a production build', () => {
+      const defaults = { apiBaseUrl: 'https://cms.example.id', environment: 'production' };
+      expect(resolveRuntimeConfig(defaults, { environment: 'development' }).environment).toBe(
+        'production',
+      );
+      expect(() =>
+        resolveRuntimeConfig(defaults, { environment: 'development', apiBaseUrl: lanUrl }),
+      ).toThrow(/apiBaseUrl/);
+      expect(() =>
+        resolveRuntimeConfig(defaults, { allowInsecureLanHttp: true, apiBaseUrl: lanUrl }),
+      ).toThrow(/apiBaseUrl/);
+    });
+    test('globalProps can tighten a development build to production', () => {
+      expect(() =>
+        resolveRuntimeConfig({ apiBaseUrl: lanUrl }, { environment: 'production' }),
+      ).toThrow(/apiBaseUrl/);
+    });
+    test('storefrontOrigin follows the same policy', () => {
+      expect(() =>
+        resolveRuntimeConfig({
+          apiBaseUrl: 'https://cms.example.id',
+          storefrontOrigin: lanUrl,
+          environment: 'production',
+        }),
+      ).toThrow(/storefrontOrigin/);
+    });
   });
   test('validates backend and tenant id', () => {
     expect(() =>

@@ -39,7 +39,7 @@ Lynx Explorer adalah sandbox khusus untuk pengembangan: ia tidak memiliki `Awcms
 ## Checklist release (per produk)
 
 - [ ] App id, nama, dan ikon sudah diganti (placeholder `id.ahliweb.awcms.lynx`).
-- [ ] `PUBLIC_AWCMS_API_BASE_URL` untuk production harus https; pengecualian cleartext/ATS hanya ada di build debug.
+- [ ] `PUBLIC_AWCMS_API_BASE_URL` untuk production harus https (http polos hanya untuk loopback); pengecualian cleartext/ATS hanya ada di build debug. `PUBLIC_AWCMS_ALLOW_INSECURE_LAN_HTTP` tidak disetel kecuali produk adalah deployment offline-LAN terisolasi ([Keamanan](security.id.md#transport-tls-dan-certificate-pinning)). Certificate pinning adalah keputusan produk, bukan default template.
 - [ ] Hasil PoC dicatat per target di `docs/status.md` milik produk (build, penyimpanan aman, sign-in/out, aksesibilitas dengan screen reader, performa pada perangkat kelas bawah, perilaku offline).
 - [ ] Signing sudah dikonfigurasi; build release hanya memuat bundle yang dikemas (tanpa URL dev-server).
 - [ ] `bun run check` berhasil; versi diberi tag dari changeset.
