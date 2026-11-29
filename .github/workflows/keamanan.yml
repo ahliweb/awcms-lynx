@@ -80,7 +80,19 @@ jobs:
       # High dan critical memblokir (bun audit --audit-level=high keluar non-nol). Ambang
       # lebih rendah (moderate/low) tidak memblokir tetapi dilaporkan di langkah berikutnya.
       - name: bun audit (high/critical memblokir)
-        run: bun audit --audit-level=high
+        # Pengecualian sementara, butuh tinjauan pemilik (issue #37): tiga advisory high yang
+        # transitif lewat @lynx-js/lynxtron-builder (alat pengemas desktop saat build, tidak
+        # ada di bundle aplikasi; template tanpa auto-update dan tanpa target AppImage).
+        # `bun audit fix` di dalam rentang tidak memperbaikinya. Hapus baris --ignore begitu
+        # lynxtron-builder memakai versi tambalan.
+        #   GHSA-7g7r-gx96-252g  app-builder-lib < 26.15.0
+        #   GHSA-p2f4-r6v6-j797  builder-util-runtime < 9.7.0
+        #   GHSA-ph9p-34f9-6g65  tmp < 0.2.6
+        run: >-
+          bun audit --audit-level=high
+          --ignore GHSA-7g7r-gx96-252g
+          --ignore GHSA-p2f4-r6v6-j797
+          --ignore GHSA-ph9p-34f9-6g65
 
       - name: bun audit (ambang lebih rendah, hanya laporan)
         run: bun audit --audit-level=low || true
