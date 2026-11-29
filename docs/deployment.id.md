@@ -25,7 +25,7 @@ Lynx Explorer adalah sandbox khusus untuk pengembangan: ia tidak memiliki `Awcms
 ## Kekhususan Web
 
 - **Origin yang sama.** Rute staf awcms tidak memiliki CORS; rute commerce awcms-one hanya menerima domain tenant yang terdaftar. Sajikan aplikasi web pada origin yang Anda konfigurasikan sebagai `PUBLIC_AWCMS_API_BASE_URL` dan proxy `/api/*` serta `/feed.json` ke backend (`apps/web/deploy/Caddyfile.example`, `nginx.conf.example`).
-- **CSP.** Lynx for Web memerlukan `'unsafe-eval'`, `blob:`, dan satu hash `sha256-` yang terikat pada `@lynx-js/web-core` 0.26.5; hitung ulang hash tersebut saat web-core ditingkatkan. Jika indeks storefront berada di origin lain, tambahkan origin tersebut ke `connect-src`.
+- **CSP.** Lynx for Web masih memerlukan `'unsafe-eval'` (web-core membangun JS aplikasi dengan `Function`/`eval`), `blob:`, dan satu hash `sha256-`, semuanya terikat pada `@lynx-js/web-core` 0.26.5; hitung ulang hash dan periksa ulang `'unsafe-eval'` saat web-core ditingkatkan. `img-src`/`media-src` hanya mengizinkan `'self'`, origin API/storefront, dan `PUBLIC_AWCMS_MEDIA_ORIGINS`; `https:` bersifat opt-in lewat `PUBLIC_AWCMS_CSP_ALLOW_HTTPS_MEDIA=true`. Jika indeks storefront berada di origin lain, tambahkan origin tersebut ke `connect-src`. nginx menyertakan satu snippet header (`apps/web/deploy/nginx-security-headers.conf.example`) di setiap location, sehingga `/api/` juga mendapat HSTS, CSP, dan `nosniff`.
 - **Caching.** `static/**` menggunakan content hash (`immutable`); `index.html` dan `*.bundle` memiliki nama yang stabil (`no-cache`).
 - **SEO.** App shell mengirim `noindex, nofollow`: aplikasi persona bukan permukaan pencarian, SEO publik tetap berada pada situs Astro (awcms ADR-0146).
 
