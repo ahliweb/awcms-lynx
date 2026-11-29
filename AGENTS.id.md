@@ -20,6 +20,7 @@ Sebelum mengerjakan tugas Lynx apa pun, baca indeks Lynx: <https://lynxjs.org/ll
 | `bun test` | tes TypeScript murni (client, platform, TypeScript host, `tests/`) |
 | `bun run test:ui` | tes ReactLynx (Rstest) |
 | `bun run release` | pratinjau versi berikutnya dari `.changesets/` |
+| `bun tools/ci/sast/opengrep-scan.ts scan` | SAST OpenGrep seperti dijalankan leg keamanan (`ERROR` baru di luar `tools/ci/sast/baseline.json` gagal); lihat `docs/security.md` |
 
 ## Aturan yang tidak dapat ditawar
 

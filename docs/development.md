@@ -41,4 +41,4 @@ Debug with [Lynx DevTool](https://github.com/lynx-family/lynx-devtool/releases) 
 
 ## Releases
 
-`bun run release` previews the next version from pending changesets; `bun run release --apply --tag` folds them into `CHANGELOG.md`, bumps every workspace's version, and tags `vX.Y.Z`. Push the commit and the tag.
+`bun run release` previews the next version from pending changesets; `bun run release --apply --tag` folds them into `CHANGELOG.md`, bumps every workspace's version, and tags `vX.Y.Z`. Push the commit and the tag. The tag also starts `.github/workflows/release-sbom.yml`, which builds the bundles, produces a CycloneDX SBOM and signs build-provenance attestations (verify with `gh attestation verify <file> --repo ahliweb/awcms-lynx`).

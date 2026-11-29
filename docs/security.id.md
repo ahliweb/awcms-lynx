@@ -28,13 +28,24 @@ Model ancaman, kontrol, dan standar yang menjadi acuannya. Backend adalah batas 
 5. Panggilan backend baru harus melalui `packages/client`, jangan pernah `fetch` mentah di layar.
 6. Data pribadi (nama, email, telepon, pesanan) ditampilkan, tidak disimpan: satu-satunya data pribadi yang disimpan adalah `account` di dalam rekaman sesi pelanggan.
 
+## Rantai pasok dan CI
+
+| Kontrol | Isi | Lokasi |
+| --- | --- | --- |
+| Action dipin | Setiap GitHub Action pihak ketiga dipin ke SHA commit penuh dengan tag di komentar akhir baris; `tests/repo-policy.test.ts` gagal pada `uses:` yang tidak dipin | `.github/workflows/*.yml` |
+| Pembaruan otomatis | Dependabot mengusulkan pembaruan mingguan untuk `github-actions` dan `bun` (minor dan patch dikelompokkan); manusia meninjau dan me-merge | `.github/dependabot.yml` |
+| Leg keamanan | Check `keamanan / sast-rahasia-dependensi`, mengikuti standar lintas-portofolio internal pemilik (tanpa CodeQL): gitleaks (versi dan checksum dipin, rentang commit PR atau push, `--redact`), `bun audit` (high dan critical memblokir; tingkat lebih rendah hanya dilaporkan) dan OpenGrep (versi dan SHA256 dipin, salinan opengrep-rules terpin ditambah aturan lokal; gagal pada `ERROR` baru di luar baseline) | `.github/workflows/keamanan.yml`, `tools/ci/sast/` |
+| SBOM dan provenance | Hanya pada tag versi: SBOM CycloneDX 1.6 dan atestasi provenance build bertanda tangan untuk bundle dan SBOM. `id-token: write` dan `attestations: write` hanya diberikan ke satu job itu; tidak ada rahasia yang dipakai | `.github/workflows/release-sbom.yml` |
+
+Baseline SAST hanya boleh menyusut: entri baru adalah suntingan tangan dengan alasan tertulis, ditinjau manusia di pull request. Izin workflow bawaan adalah `contents: read`.
+
 ## Pemetaan standar
 
 | Standar / regulasi | Yang diminta | Tempat repositori ini menjawab |
 | --- | --- | --- |
 | OWASP MASVS v2 — STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE | Data sensitif di penyimpanan aman platform; TLS; interaksi platform yang tervalidasi | ADR-0004; penyimpanan aman `hosts/`; validasi sisi host; `normaliseBaseUrl` |
 | OWASP ASVS 4.0 (V3 sesi, V8 perlindungan data, V14 konfigurasi) | Pencabutan, tidak ada rahasia di klien, header yang diperkeras | semantik logout, aturan `PUBLIC_*`, header `apps/web/deploy/` |
-| ISO/IEC 27001:2022 + 27002:2022 (A.5.15 kontrol akses, A.8.24 kriptografi, A.8.25–8.28 pengembangan yang aman, A.8.9 konfigurasi) | Kontrol yang terdokumentasi dan SDLC yang aman | halaman ini, ADR, gerbang CI (`bun run check`), code review |
+| ISO/IEC 27001:2022 + 27002:2022 (A.5.15 kontrol akses, A.8.24 kriptografi, A.8.25–8.28 pengembangan yang aman, A.8.9 konfigurasi) | Kontrol yang terdokumentasi dan SDLC yang aman | halaman ini, ADR, gerbang CI (`bun run check`, leg keamanan), code review |
 | ISO/IEC 27005:2022 | Penanganan berbasis risiko | tabel "Aset dan ancaman"; kekurangan dicatat di `docs/backend-integration.md` |
 | ISO/IEC 27034 (keamanan aplikasi) | Kontrol keamanan aplikasi yang terkait dengan siklus hidup | pengujian kontrak, aturan lint yang melarang `any`/non-null assertion, tabel ancaman per fitur |
 | ISO/IEC 27701:2019 / 27018:2019 | Minimisasi PII dan transparansi pemrosesan | tidak ada cache PII di luar rekaman sesi; tidak ada SDK analitik di templat |
