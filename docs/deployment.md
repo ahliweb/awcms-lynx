@@ -23,7 +23,7 @@ Lynx Explorer is a sandbox for development only: it has no `AwcmsHostBridge`, so
 ## Web specifics
 
 - **Same origin.** awcms staff routes have no CORS; awcms-one commerce routes accept only registered tenant domains. Serve the web app on the origin you configure as `PUBLIC_AWCMS_API_BASE_URL` and proxy `/api/*` and `/feed.json` to the backend (`apps/web/deploy/Caddyfile.example`, `nginx.conf.example`).
-- **CSP.** Lynx for Web needs `'unsafe-eval'`, `blob:` and one `sha256-` hash tied to `@lynx-js/web-core` 0.26.5; recompute the hash when web-core is upgraded. If the storefront index lives on another origin, add it to `connect-src`.
+- **CSP.** Lynx for Web still needs `'unsafe-eval'` (web-core builds the app JS with `Function`/`eval`), `blob:` and one `sha256-` hash, all tied to `@lynx-js/web-core` 0.26.5; recompute the hash and re-check `'unsafe-eval'` when web-core is upgraded. `img-src`/`media-src` allow only `'self'`, the API/storefront origins and `PUBLIC_AWCMS_MEDIA_ORIGINS`; `https:` is opt-in via `PUBLIC_AWCMS_CSP_ALLOW_HTTPS_MEDIA=true`. If the storefront index lives on another origin, add it to `connect-src`. nginx includes one header snippet (`apps/web/deploy/nginx-security-headers.conf.example`) in every location, so `/api/` also gets HSTS, CSP and `nosniff`.
 - **Caching.** `static/**` is content-hashed (`immutable`); `index.html` and `*.bundle` have stable names (`no-cache`).
 - **SEO.** The app shell sends `noindex, nofollow`: persona apps are not search surfaces, public SEO stays on the Astro sites (awcms ADR-0146).
 

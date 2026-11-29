@@ -12,6 +12,29 @@
 #
 # Caddy obtains and renews TLS certificates itself and redirects http to https.
 
+# One header set for every response (static files AND the /api proxy).
+# Keep the CSP in sync with buildCsp() in apps/web/src/csp.ts (a test compares them). The sha256
+# allows the one inline bootstrap script web-core 0.26.5 injects into its sandboxed iframe;
+# recompute it when upgrading:
+#   printf '%s' 'parent.postMessage("lynx:mtsready","*")' | openssl dgst -sha256 -binary | base64
+# Product origins are added to the default below:
+#   connect-src         the API / storefront origin when it is not this site
+#   img-src, media-src  the CDN origins from PUBLIC_AWCMS_MEDIA_ORIGINS (append "https:" only as
+#                       a deliberate opt-in, PUBLIC_AWCMS_CSP_ALLOW_HTTPS_MEDIA=true)
+# 'unsafe-eval' is required by @lynx-js/web-core (see apps/web/README.md, Content-Security-Policy).
+(security_headers) {
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob: 'sha256-jRMGyyS9ZQKlh3Jf5wqkvDxFe4RAk7bBflr8m7gc9nc='; worker-src 'self'; style-src 'self' 'unsafe-inline' blob:; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		# HSTS: only once the site is reliably served over https (it pins browsers to https
+		# for a year). Caddy terminates TLS here, so this is normally safe to enable.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+}
+
 {$SITE_ADDRESS:localhost} {
 	encode zstd gzip
 
@@ -22,26 +45,13 @@
 	# -Host, which matters when the backend routes tenants by domain.
 	@backend path /api/* /feed.json
 	handle @backend {
+		import security_headers
 		reverse_proxy {$AWCMS_BACKEND:127.0.0.1:4321}
 	}
 
 	# --- Static host page + Lynx bundle ------------------------------------------
 	handle {
-		header {
-			# Keep in sync with contentSecurityPolicy() in rsbuild.config.ts (the same string
-			# is sent by `bun run preview`). The sha256 allows the one inline bootstrap script
-			# web-core 0.26.5 injects into its sandboxed iframe; recompute it when upgrading:
-			#   printf '%s' 'parent.postMessage("lynx:mtsready","*")' | openssl dgst -sha256 -binary | base64
-			# If the API lives on another origin, add it to connect-src.
-			Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob: 'sha256-jRMGyyS9ZQKlh3Jf5wqkvDxFe4RAk7bBflr8m7gc9nc='; worker-src 'self'; style-src 'self' 'unsafe-inline' blob:; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: https:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-			X-Content-Type-Options "nosniff"
-			Referrer-Policy "strict-origin-when-cross-origin"
-			Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-			# HSTS: only once the site is reliably served over https (it pins browsers to https
-			# for a year). Caddy terminates TLS here, so this is normally safe to enable.
-			Strict-Transport-Security "max-age=31536000; includeSubDomains"
-			-Server
-		}
+		import security_headers
 
 		# Content-hashed assets (static/js, static/css, static/wasm) never change in place.
 		@hashed path /static/*

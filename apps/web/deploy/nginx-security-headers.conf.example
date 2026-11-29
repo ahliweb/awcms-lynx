@@ -1,0 +1,28 @@
+# Security headers for the awcms-lynx Web host: ONE copy, included by every location.
+#
+#   sudo cp nginx-security-headers.conf.example /etc/nginx/snippets/awcms-lynx-security-headers.conf
+#
+# Why a snippet: nginx's add_header is inherited from the server level ONLY when a location
+# defines no add_header of its own, so any location that sets Cache-Control would silently
+# drop the server-level headers. Every location therefore does
+#   include /etc/nginx/snippets/awcms-lynx-security-headers.conf;
+# next to its own add_header lines, including the /api/ proxy location.
+#
+# Keep the CSP in sync with buildCsp() in apps/web/src/csp.ts (tests/ in apps/web compare this
+# file with it). The sha256 allows the one inline bootstrap script web-core 0.26.5 injects into
+# its sandboxed iframe; recompute it when upgrading:
+#   printf '%s' 'parent.postMessage("lynx:mtsready","*")' | openssl dgst -sha256 -binary | base64
+# Product origins are added to the default below (re-run buildCsp or edit by hand):
+#   connect-src  the API / storefront origin when it is not this site
+#   img-src, media-src  the CDN origins from PUBLIC_AWCMS_MEDIA_ORIGINS (append "https:" only
+#                       as a deliberate opt-in, PUBLIC_AWCMS_CSP_ALLOW_HTTPS_MEDIA=true)
+# 'unsafe-eval' is required by @lynx-js/web-core (see apps/web/README.md, Content-Security-Policy).
+#
+# The Strict-Transport-Security line belongs on the HTTPS server only: include this file only
+# from the 443 server block.
+
+add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob: 'sha256-jRMGyyS9ZQKlh3Jf5wqkvDxFe4RAk7bBflr8m7gc9nc='; worker-src 'self'; style-src 'self' 'unsafe-inline' blob:; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
