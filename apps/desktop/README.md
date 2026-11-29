@@ -23,7 +23,7 @@ Run from the repo root (`bun install` first), or `cd apps/desktop`:
 | `bun run --cwd apps/desktop dev` | `rspeedy dev` (UI on :5969, hot reload) + `rsbuild dev` (main process, restarts Lynxtron on change) |
 | `bun run --cwd apps/desktop build` | `rspeedy build` (UI bundle) + `rsbuild build` (main process) into `dist/desktop/` |
 | `bun run --cwd apps/desktop start` | build, then run `dist/desktop` with the Lynxtron runtime |
-| `bun run --cwd apps/desktop pack` | build, then package with `lynxtron-builder`: `.dmg` + `.zip` (macOS), NSIS installer (Windows), output in `dist/` |
+| `bun run --cwd apps/desktop pack` | build, then package with `lynxtron-builder` via `scripts/pack.ts`: `.dmg` + `.zip` (macOS), NSIS installer (Windows), output in `dist/`. **Without a signing identity the files are named `*-UNSIGNED.*`** (see below) |
 | `bun run --cwd apps/desktop typecheck` | `tsc` for the config files, the main process and the UI entry |
 
 Configuration is by `PUBLIC_AWCMS_*` variables (see `.env.example`): they are inlined into the
@@ -109,14 +109,58 @@ placeholders; **change both** in a derived app, and keep `productName` in step w
 `PUBLIC_AWCMS_APP_NAME`. `resources/` holds the Lynxtron placeholder icons from the official
 scaffold (Apache-2.0, see its notice): replace `lynxtron.icns`, `lynxtron.ico` and `lynxtron.png` with your own (and update `icon:` in the yml).
 
-Not done in this template (TODO for the derived app, none of it can run in CI without your
-credentials):
+### Signed or UNSIGNED: what `pack` does
 
-- **macOS**: sign with a *Developer ID Application* certificate and notarise
-  (`mac.identity`, `hardenedRuntime`, `notarize`, entitlements). Unsigned builds
-  (`identity: null` here) are blocked by Gatekeeper on other Macs.
-- **Windows**: Authenticode signing (EV certificate or Azure Trusted Signing) so SmartScreen
-  does not warn.
+`pack` runs `scripts/pack.ts`, which reads the environment (`scripts/pack-plan.ts`, unit-tested):
+
+| Environment | Result |
+| --- | --- |
+| No signing identity (macOS: no `CSC_LINK`/`CSC_NAME`; Windows: no `WIN_CSC_LINK`/`CSC_LINK`) | Builds with `identity=null`, names the files `*-UNSIGNED.*` (for example `AWCMS Lynx-v1.2.3-mac-arm64-UNSIGNED.dmg`) and prints a warning. Fine for local testing, never distribute it. |
+| `AWCMS_DESKTOP_RELEASE=1` and no identity | Fails with a clear message; nothing is built. Set it in the release job so a missing secret cannot produce an unsigned "release". |
+| macOS identity present | Signs, turns on hardened runtime and notarisation. Fails if notarisation credentials are missing (no silent downgrade to unsigned). |
+| Windows identity present | Signs with Authenticode (electron-builder's own variables). |
+
+Why a wrapper and not only a yml setting: electron-builder cannot rename files by "was it signed",
+and `identity: null` in the yml would block a derived app's identity. Trade-off: the wrapper adds
+one small script to maintain; in return the decision is a pure function with tests, and a plain
+`lynxtron-builder` call (bypassing `pack`) produces unlabelled files, so release CI must call
+`bun run pack`. The label is a guard against mistakes, not a security boundary; the checksums and
+provenance below are what consumers verify. Not verified here: a real signed build (needs
+macOS/Windows and a certificate).
+
+### Release checklist: signing, notarisation and provenance
+
+This template cannot hold a product's signing identity or secrets (ADR-0001 D2). A derived product
+does all of this in its own repository and CI (T1195.002, T1553.002, T1036; ISO/IEC 27002:2022 8.32).
+
+**Secrets: where they live.** In the derived product's CI secret store (for example GitHub
+Actions secrets in an environment protected by required reviewers), exposed only to the release job,
+never to pull requests from forks, never committed, never in `PUBLIC_*` variables or the bundle.
+Prefer short-lived credentials (OIDC to Azure/Apple API keys scoped to notarisation) over
+long-lived passwords; rotate on staff changes.
+
+| Variable | Used for |
+| --- | --- |
+| `CSC_LINK`, `CSC_KEY_PASSWORD` | macOS: base64 or URL of the *Developer ID Application* `.p12`, and its password (or `CSC_NAME` for a keychain identity on a self-hosted Mac) |
+| `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | notarisation (or `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`) |
+| `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` | Windows Authenticode certificate (EV recommended) and password; for Azure Trusted Signing add `azureSignOptions` to `electron-builder.yml` and its `AZURE_*` credentials instead |
+| `AWCMS_DESKTOP_RELEASE=1` | makes `pack` fail when no identity is configured |
+
+Checklist per release (run on a macOS runner for the Mac artifacts and a Windows runner for the installer):
+
+- [ ] Placeholders replaced: `appId`, `productName`, icons; `productName` matches `PUBLIC_AWCMS_APP_NAME`.
+- [ ] Release job uses a clean checkout of a tag, `bun install --frozen-lockfile`, and `AWCMS_DESKTOP_RELEASE=1`.
+- [ ] macOS: signed with Developer ID Application, hardened runtime on (add `entitlements`/`entitlementsInherit` if the Lynxtron runtime needs them), notarised and stapled. Verify: `codesign --verify --deep --strict --verbose=2 <app>`, `spctl -a -vvv -t install <dmg>`, `xcrun stapler validate <dmg>`.
+- [ ] Windows: Authenticode-signed, timestamped. Verify: `Get-AuthenticodeSignature <Setup.exe>` reports `Valid`; check SmartScreen on a clean machine.
+- [ ] No artifact name contains `UNSIGNED`. Do not upload any that does.
+- [ ] `SHA256SUMS` generated for every published artifact, published beside them (and signed, for example with minisign or cosign, if you have a key).
+- [ ] SBOM generated from the lockfile for the release commit (CycloneDX or SPDX, for example `bunx @cyclonedx/cyclonedx-npm`/`syft`) and attached.
+- [ ] Build provenance attested (for example GitHub `actions/attest-build-provenance`, SLSA) and checked with `gh attestation verify`; keep the workflow and action versions pinned.
+- [ ] Publish from the same release job; record the tag, commit, artifact checksums and who approved in the release notes.
+- [ ] Fuses applied and tested (below); update channel decided (below).
+
+Still open for a derived app:
+
 - **Fuses**: harden the packaged runtime with `lynxtron-fuses write runAsNode=off
   nodeOptions=off embeddedAsarIntegrityValidation=on onlyLoadAppFromAsar=on` (see the
   `@lynx-js/lynxtron` README) and test the result.
