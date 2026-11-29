@@ -11,7 +11,7 @@ Both backends issue opaque bearer tokens: awcms staff sessions (120 minutes by d
 
 ## Decision
 
-**D1.** The client persists exactly one record, key `awcms-lynx:session`, through `secureStorage.set` — Keychain on iOS, Android Keystore-backed AES-GCM on Android, HUKS on HarmonyOS, OS keyring (or an owner-only app file, labelled as such) on desktop, browser storage on the Web.
+**D1.** The client persists exactly one record, key `awcms-lynx:session`, through `secureStorage.set` — Keychain on iOS, Android Keystore-backed AES-GCM on Android, HUKS on HarmonyOS, an owner-only, **unencrypted** app file on desktop (`app-file`; Lynxtron 0.0.30 has no keystore, ADR-0007; `os-keyring` only for a host that really uses one), browser storage on the Web.
 
 **D2.** No token, password, OTP or machine credential is ever compiled into a bundle, logged, or passed through `globalProps`. `PUBLIC_*` variables carry only non-secret configuration.
 

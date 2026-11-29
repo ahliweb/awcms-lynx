@@ -8,7 +8,7 @@ Model ancaman, kontrol, dan standar yang menjadi acuannya. Backend adalah batas 
 
 | Aset | Ancaman | Kontrol di repositori ini |
 | --- | --- | --- |
-| Bearer sesi (`awcms` staf / `cs_` pelanggan) | Pencurian dari penyimpanan perangkat, log, laporan crash, cadangan | Disimpan hanya melalui `secureStorage` (Keychain, Keystore AES-GCM, HUKS, OS keyring) — ADR-0004; tidak pernah dicatat dalam log; tidak pernah berada di `globalProps` atau `PUBLIC_*` |
+| Bearer sesi (`awcms` staf / `cs_` pelanggan) | Pencurian dari penyimpanan perangkat, log, laporan crash, cadangan | Disimpan hanya melalui `secureStorage`, dengan backend sebenarnya disebut per host: `keychain` (iOS), `android-keystore` (AES-GCM), `harmony-huks`, `app-file` (desktop: file khusus pemilik, **tidak dienkripsi saat disimpan**; file rusak dihapus, tidak disimpan — ADR-0007), `browser-storage` (Web) — ADR-0004; tidak pernah dicatat dalam log; tidak pernah berada di `globalProps` atau `PUBLIC_*` |
 | Bearer sesi | Penggunaan setelah keluar | `logout()` mencabut di sisi server dan selalu menghapus secara lokal; `401` juga menghapusnya |
 | Rahasia backend (kredensial mesin, kunci provider) | Ikut terkirim di dalam bundle | Tidak didukung secara desain: hanya `PUBLIC_*`; katalog menggunakan indeks storefront publik alih-alih token mesin (`docs/backend-integration.md`) |
 | Data tenant / pengguna lain (BOLA/IDOR) | Klien mengirim ID milik orang lain | Backend menegakkan ABAC + RLS pada setiap permintaan; klien tidak pernah memutuskan akses |

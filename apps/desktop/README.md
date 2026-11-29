@@ -87,7 +87,7 @@ Checked in `node_modules/@lynx-js/lynxtron/apis`:
 So `secureStorage` is a file in `app.getPath('userData')` (`~/Library/Application Support/id.ahliweb.awcms.lynx/`
 on macOS, `%APPDATA%\id.ahliweb.awcms.lynx\` on Windows), created with mode `0o600` in a `0o700`
 directory, written atomically, capped at 256 entries, and reported as `secureStorage: 'app-file'`.
-It is **not encrypted at rest**: any process running as the same user can read it. The app shows
+It is **not encrypted at rest**: any process running as the same user can read it (ADR-0007). A file that cannot be parsed is logged (no content) and deleted, never kept as `.corrupt`. The app shows
 the label and does not call the session "secure". A derived app that must do better should
 add an OS-keyring native module (macOS Keychain / Windows Credential Manager) through Lynxtron's
 AutoLink native-package mechanism and report `os-keyring`.

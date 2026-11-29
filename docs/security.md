@@ -6,7 +6,7 @@ Threat model, controls, and the standards they answer to. The backend is the sec
 
 | Asset | Threat | Control in this repository |
 | --- | --- | --- |
-| Session bearer (`awcms` staff / `cs_` customer) | Theft from device storage, logs, crash reports, backups | Stored only through `secureStorage` (Keychain, Keystore AES-GCM, HUKS, OS keyring) — ADR-0004; never logged; never in `globalProps` or `PUBLIC_*` |
+| Session bearer (`awcms` staff / `cs_` customer) | Theft from device storage, logs, crash reports, backups | Stored only through `secureStorage`, whose real backend is named per host: `keychain` (iOS), `android-keystore` (AES-GCM), `harmony-huks`, `app-file` (desktop: owner-only file, **not encrypted at rest**; a corrupt file is deleted, never kept — ADR-0007), `browser-storage` (Web) — ADR-0004; never logged; never in `globalProps` or `PUBLIC_*` |
 | Session bearer | Use after sign-out | `logout()` revokes server-side and always clears locally; a `401` clears it |
 | Backend secrets (machine credentials, provider keys) | Shipped inside a bundle | Not supported by design: `PUBLIC_*` only; the catalog uses the public storefront index instead of a machine token (`docs/backend-integration.md`) |
 | Other tenants' / users' data (BOLA/IDOR) | Client sends another id | The backend enforces ABAC + RLS on every request; the client never decides access |
