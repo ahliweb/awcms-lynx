@@ -18,7 +18,7 @@ Last updated 21 November 2026. "Verified" means it was run in this repository's 
 | --- | --- | --- | --- |
 | Lynx bundle (`main.lynx.bundle`) | ✅ `bun run build:mobile` | ✅ loaded by the real Lynxtron runtime (headless) | on a device in Lynx Explorer |
 | Web (`main.web.bundle` + `apps/web`) | ✅ `bun run build` | ✅ Chromium under the production CSP: UI rendered, host bridge answered | Safari, Firefox; real Caddy/nginx; a live backend behind the proxy |
-| Desktop (Lynxtron, macOS/Windows) | ✅ `bun run build:desktop` | ✅ headless Lynxtron run on Linux answered `app.info`/`secureStorage` | windowed run, `dev`, `pack`, signing — needs macOS/Windows |
+| Desktop (Lynxtron, macOS/Windows) | ✅ `bun run build:desktop` | ✅ headless Lynxtron run on Linux answered `app.info`/`secureStorage` | windowed run, `dev`, `pack`, signing — needs macOS/Windows. The signed/`*-UNSIGNED.*` decision of `pack` is unit-tested (`apps/desktop/scripts/__tests__`); a real signed build is not verified, and the template holds no signing identity |
 | Android host | ✅ `./gradlew assembleDebug lintDebug` in `hosts/android` (Lynx 4.1.0, AGP 8.9.1, Gradle 8.13), CI job `android` | ⬜ the 74 vectors pass in JUnit on the JVM (`testDebugUnitTest`); not run on a device | device or emulator run, `KeystoreSecureStore` against the vectors, release/R8 build, signing (`hosts/android/README.md` VERIFY list) |
 | iOS host | ⬜ reference sources | ⬜ | same with XCTest (`hosts/ios/README.md`) |
 | HarmonyOS host | ⬜ reference sources | ⬜ | same with hypium (`hosts/harmony/README.md`); most uncertainty |

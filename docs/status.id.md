@@ -20,7 +20,7 @@ Terakhir diperbarui 21 November 2026. "Terverifikasi" berarti telah dijalankan d
 | --- | --- | --- | --- |
 | Lynx bundle (`main.lynx.bundle`) | ✅ `bun run build:mobile` | ✅ dimuat oleh runtime Lynxtron sungguhan (headless) | pada perangkat di Lynx Explorer |
 | Web (`main.web.bundle` + `apps/web`) | ✅ `bun run build` | ✅ Chromium di bawah CSP production: UI berhasil dirender, host bridge merespons | Safari, Firefox; Caddy/nginx sungguhan; backend live di balik proxy |
-| Desktop (Lynxtron, macOS/Windows) | ✅ `bun run build:desktop` | ✅ run Lynxtron headless di Linux menjawab `app.info`/`secureStorage` | run dengan jendela, `dev`, `pack`, signing — membutuhkan macOS/Windows |
+| Desktop (Lynxtron, macOS/Windows) | ✅ `bun run build:desktop` | ✅ run Lynxtron headless di Linux menjawab `app.info`/`secureStorage` | run dengan jendela, `dev`, `pack`, signing — membutuhkan macOS/Windows. Keputusan `pack` antara bertanda tangan dan `*-UNSIGNED.*` diuji unit (`apps/desktop/scripts/__tests__`); build bertanda tangan nyata belum terverifikasi, dan template tidak menyimpan identitas penandatanganan |
 | Host Android | ✅ `./gradlew assembleDebug lintDebug` di `hosts/android` (Lynx 4.1.0, AGP 8.9.1, Gradle 8.13), job CI `android` | ⬜ 74 vektor lolos di JUnit pada JVM (`testDebugUnitTest`); belum dijalankan di perangkat | run di perangkat atau emulator, `KeystoreSecureStore` terhadap vektor, build release/R8, signing (daftar VERIFY di `hosts/android/README.md`) |
 | Host iOS | ⬜ sumber referensi | ⬜ | sama, dengan XCTest (`hosts/ios/README.md`) |
 | Host HarmonyOS | ⬜ sumber referensi | ⬜ | sama, dengan hypium (`hosts/harmony/README.md`); ketidakpastian paling besar |
