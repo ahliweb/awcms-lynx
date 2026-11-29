@@ -9,7 +9,7 @@ bun install                       # Bun 1.4.4+, Node 22.18+ also required (ADR-0
 cp .env.example apps/mobile/.env  # and apps/web/.env, apps/desktop/.env as needed
 ```
 
-Arahkan `PUBLIC_AWCMS_API_BASE_URL` ke backend yang Anda jalankan secara lokal: `ahliweb/awcms` (`bun run dev`, port 4321) atau `ahliweb/awcms-one` (`bun run db:up && bun run --cwd apps/cms dev`, ditambah storefront untuk indeks katalog). Pada emulator Android, alamat mesin host adalah `10.0.2.2`; pada ponsel fisik gunakan IP LAN mesin (http hanya diterima untuk alamat loopback dan LAN privat).
+Arahkan `PUBLIC_AWCMS_API_BASE_URL` ke backend yang Anda jalankan secara lokal: `ahliweb/awcms` (`bun run dev`, port 4321) atau `ahliweb/awcms-one` (`bun run db:up && bun run --cwd apps/cms dev`, ditambah storefront untuk indeks katalog). Pada emulator Android, alamat mesin host adalah `10.0.2.2`; pada ponsel fisik gunakan IP LAN mesin (http polos diterima di build development untuk alamat loopback dan LAN privat; build production hanya menerimanya untuk loopback kecuali `PUBLIC_AWCMS_ALLOW_INSECURE_LAN_HTTP=true` disetel saat build, lihat [Keamanan](security.id.md#transport-tls-dan-certificate-pinning)).
 
 ## Alur harian
 

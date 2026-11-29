@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { FileSecretStore, MAX_ENTRIES, SecretStoreError } from '../secret-store.ts';
@@ -43,14 +51,41 @@ describe('FileSecretStore', () => {
     expect(leftovers).toEqual(['secure-storage.json']);
   });
 
-  test('a corrupt file is set aside and the store starts empty', () => {
+  test('a corrupt file is deleted, logged without its content, and the store starts empty', () => {
     new FileSecretStore(file).set('awcms-lynx:a', 'one');
-    writeFileSync(file, '{"entries": {"awcms-lynx:a": "tr');
-    const store = new FileSecretStore(file);
+    writeFileSync(file, '{"entries": {"awcms-lynx:a": "tr0ub4dor-secret');
+    const logs: string[] = [];
+    const store = new FileSecretStore(file, (m) => logs.push(m));
     expect(store.get('awcms-lynx:a')).toBeNull();
-    expect(existsSync(`${file}.corrupt`)).toBe(true);
+    expect(existsSync(file)).toBe(false);
+    expect(existsSync(`${file}.corrupt`)).toBe(false);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).not.toContain('tr0ub4dor');
     store.set('awcms-lynx:b', 'two');
     expect(JSON.parse(readFileSync(file, 'utf8')).entries).toEqual({ 'awcms-lynx:b': 'two' });
+  });
+
+  test('a leftover .corrupt copy from an older version is removed on first load', () => {
+    new FileSecretStore(file).set('awcms-lynx:a', 'one');
+    writeFileSync(`${file}.corrupt`, 'old-bearer-token');
+    expect(new FileSecretStore(file).get('awcms-lynx:a')).toBe('one');
+    expect(existsSync(`${file}.corrupt`)).toBe(false);
+  });
+
+  test('sign-out leaves no token anywhere in the directory, including after a corrupt-file event', () => {
+    const token = 'bearer-token-must-not-survive';
+    const quiet = () => {};
+    const first = new FileSecretStore(file, quiet);
+    first.set('awcms-lynx:session', token);
+    // corrupt the file while it holds the token, then sign in and out again
+    writeFileSync(file, `{"entries": {"awcms-lynx:session": "${token}`);
+    const second = new FileSecretStore(file, quiet);
+    second.set('awcms-lynx:session', token);
+    second.delete('awcms-lynx:session');
+    for (const name of readdirSync(path.dirname(file))) {
+      expect(readFileSync(path.join(path.dirname(file), name), 'utf8')).not.toContain(token);
+    }
+    expect(readdirSync(path.dirname(file))).toEqual(['secure-storage.json']);
   });
 
   test('ignores non-string entries from a hand-edited file', () => {

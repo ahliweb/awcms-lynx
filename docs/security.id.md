@@ -8,16 +8,33 @@ Model ancaman, kontrol, dan standar yang menjadi acuannya. Backend adalah batas 
 
 | Aset | Ancaman | Kontrol di repositori ini |
 | --- | --- | --- |
-| Bearer sesi (`awcms` staf / `cs_` pelanggan) | Pencurian dari penyimpanan perangkat, log, laporan crash, cadangan | Disimpan hanya melalui `secureStorage` (Keychain, Keystore AES-GCM, HUKS, OS keyring) — ADR-0004; tidak pernah dicatat dalam log; tidak pernah berada di `globalProps` atau `PUBLIC_*` |
+| Bearer sesi (`awcms` staf / `cs_` pelanggan) | Pencurian dari penyimpanan perangkat, log, laporan crash, cadangan | Disimpan hanya melalui `secureStorage`, dengan backend sebenarnya disebut per host: `keychain` (iOS), `android-keystore` (AES-GCM), `harmony-huks`, `app-file` (desktop: file khusus pemilik, **tidak dienkripsi saat disimpan**; file rusak dihapus, tidak disimpan — ADR-0007), `browser-storage` (Web) — ADR-0004; tidak pernah dicatat dalam log; tidak pernah berada di `globalProps` atau `PUBLIC_*` |
 | Bearer sesi | Penggunaan setelah keluar | `logout()` mencabut di sisi server dan selalu menghapus secara lokal; `401` juga menghapusnya |
 | Rahasia backend (kredensial mesin, kunci provider) | Ikut terkirim di dalam bundle | Tidak didukung secara desain: hanya `PUBLIC_*`; katalog menggunakan indeks storefront publik alih-alih token mesin (`docs/backend-integration.md`) |
 | Data tenant / pengguna lain (BOLA/IDOR) | Klien mengirim ID milik orang lain | Backend menegakkan ABAC + RLS pada setiap permintaan; klien tidak pernah memutuskan akses |
 | Kapabilitas host | Bundle yang disusupi membuka URL `javascript:`/`intent:` atau membaca kunci lain | Host memvalidasi ulang: namespace kunci `awcms-lynx:*`, nilai ≤ 16 KiB, `link.open` hanya http/https (ADR-0003 D3) |
-| Transport | Penyadapan | `normaliseBaseUrl` menolak non-https kecuali loopback/LAN privat; host native mempertahankan default TLS platform (ATS, Network Security Config) |
+| Transport | Penyadapan (adversary-in-the-middle di Wi-Fi tak tepercaya, spoofing mDNS pada `*.local`) | `normaliseBaseUrl` menolak non-https; build production hanya menerima http polos untuk loopback, LAN butuh flag build eksplisit ([Transport](#transport-tls-dan-certificate-pinning)); host native mempertahankan default TLS platform (ATS, Network Security Config) |
 | Merender markup yang disisipkan | XSS melalui cuplikan pencarian | Teks `<text>` Lynx dirender sebagai teks, bukan HTML; `snippetToText()` menghapus tag dan mendekode entitas |
-| Host web | XSS yang mencuri sesi tersimpan di peramban | CSP dan header keamanan di `apps/web/deploy/`; `sessionStorage` secara default untuk staf; API dengan origin yang sama |
+| Host web | XSS yang mencuri sesi tersimpan di peramban | CSP dan header keamanan di `apps/web/deploy/` (satu snippet nginx untuk setiap location termasuk `/api/`; `'unsafe-eval'` masih diwajibkan web-core, gambar/media dibatasi ke origin yang dikonfigurasi, `https:` opt-in); `sessionStorage` secara default untuk staf; API dengan origin yang sama |
 | Penelusuran permintaan di Web | Header kustom memaksa preflight CORS yang ditolak backend | `X-Correlation-ID` tidak dikirim di target Web, hanya di target native; aturan hanya-proxy dipertahankan; objek error tidak pernah membawa bearer atau header permintaan (ADR-0005) |
 | Penyalahgunaan | Credential stuffing, brute force OTP | Batas di sisi server (login 20/menit, OTP 5/jam); aplikasi menampilkan `Retry-After` |
+
+## Transport: TLS dan certificate pinning
+
+`normaliseBaseUrl` (`packages/platform/src/runtime-config.ts`) menentukan URL backend mana yang boleh dihubungi aplikasi. Fungsi ini berjalan untuk `apiBaseUrl` dan `storefrontOrigin`, baik nilainya berasal dari build maupun dari `globalProps` host.
+
+| Build | `http` polos diterima untuk | Selain itu |
+| --- | --- | --- |
+| Production (`MODE=production`, atau `environment: production` dari salah satu lapisan) | hanya loopback: `localhost`, `127.0.0.0/8`, `[::1]` | https |
+| Production dengan `PUBLIC_AWCMS_ALLOW_INSECURE_LAN_HTTP=true` | loopback, ditambah LAN privat (`10/8`, `172.16/12`, `192.168/16`) dan `*.local` | https |
+| Development | loopback, ditambah LAN privat dan `*.local` (termasuk alias emulator Android `10.0.2.2`) | https |
+
+- **Mengapa hanya loopback di rilis.** Bearer token yang dikirim cleartext di jaringan bersama atau tak tepercaya dapat dibaca atau diputar ulang, dan nama `*.local` dapat dijawab siapa pun di segmen yang sama. Loopback tidak pernah meninggalkan perangkat. `10.0.2.2` bukan loopback: di perangkat nyata ia hanyalah alamat lain di `10.0.0.0/8`, sehingga build rilis memperlakukannya sebagai LAN.
+- **Flag offline-LAN.** `PUBLIC_AWCMS_ALLOW_INSECURE_LAN_HTTP` hanya dibaca saat build (`apps/mobile`, `apps/desktop`); `globalProps` tidak dapat menyetelnya, dan host tidak dapat melonggarkan build production dengan mengirim `environment: development` (production dari salah satu lapisan menang). Setel hanya untuk produk yang seluruh deployment-nya LAN terisolasi (profil offline-LAN AWCMS) dan nyatakan di catatan keamanan produk itu sendiri. Bawaannya mati.
+- **Host IPv4 divalidasi.** Setiap oktet harus 0-255 tanpa nol di depan, sehingga `10.0.0.999`, `010.0.0.1`, dan `127.0.0.1.evil.example` tidak dianggap lokal.
+- **Template tidak memakai certificate pinning.** TLS bertumpu pada trust store sistem operasi / browser (ATS, Network Security Config, keyring platform). Pinning adalah non-default yang disengaja: pin yang kedaluwarsa atau dirotasi tanpa pembaruan aplikasi mengunci semua salinan terpasang dari backend, ia butuh proses rollout dan pin cadangan yang harus dimiliki tiap produk, dan backend beserta sertifikatnya milik produk turunan (ADR-0001 D2). Produk sebaiknya menambahkan pinning (di host native lewat `pin-set` Network Security Config pada Android dan `NSPinnedDomains` pada iOS) bila menangani data yang kebocorannya mahal, seperti data pribadi sensitif dengan DPIA, pembayaran, atau sesi staf berhak istimewa; bila pemodelan ancaman mencakup perangkat dengan root CA yang dipasang pengguna atau dikelola perusahaan; atau bila regulator atau pelanggan mewajibkannya. Produk itu lalu memiliki rotasi pin, pin cadangan, dan jalur unpin darurat.
+
+Dipetakan ke MITRE ATT&CK T1557 (adversary-in-the-middle), OWASP MASVS-NETWORK, dan ISO/IEC 27002:2022 8.20 dan 8.24.
 
 ## Aturan untuk kontributor
 

@@ -13,7 +13,7 @@ Kedua backend menerbitkan token bearer opak: sesi staf awcms (120 menit secara d
 
 ## Keputusan
 
-**D1.** Klien hanya menyimpan satu rekaman, dengan kunci `awcms-lynx:session`, melalui `secureStorage.set` — Keychain di iOS, AES-GCM berbasis Android Keystore di Android, HUKS di HarmonyOS, OS keyring (atau file aplikasi yang hanya dapat diakses pemilik, diberi label sebagai demikian) di desktop, penyimpanan browser di Web.
+**D1.** Klien hanya menyimpan satu rekaman, dengan kunci `awcms-lynx:session`, melalui `secureStorage.set` — Keychain di iOS, AES-GCM berbasis Android Keystore di Android, HUKS di HarmonyOS, file aplikasi khusus pemilik yang **tidak dienkripsi** di desktop (`app-file`; Lynxtron 0.0.30 tidak punya keystore, ADR-0007; `os-keyring` hanya untuk host yang benar-benar memakainya), penyimpanan browser di Web.
 
 **D2.** Tidak ada token, kata sandi, OTP, atau kredensial mesin yang pernah dikompilasi ke dalam bundle, dicatat di log, atau diteruskan melalui `globalProps`. Variabel `PUBLIC_*` hanya membawa konfigurasi yang tidak bersifat rahasia.
 

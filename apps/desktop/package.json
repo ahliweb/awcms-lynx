@@ -9,8 +9,8 @@
     "dev": "cross-env NODE_ENV=development concurrently -k --prefix none \"rspeedy dev\" \"dev-ready-rspeedy && rsbuild dev --environment desktop\"",
     "build": "rspeedy build && rsbuild build --environment desktop",
     "start": "bun run build && lynxtron dist/desktop",
-    "pack": "bun run build && lynxtron-builder --publish never",
-    "typecheck": "tsc -p tsconfig.json && tsc -p src/main/tsconfig.json && tsc -p src/app/tsconfig.json"
+    "pack": "bun run build && bun scripts/pack.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p src/main/tsconfig.json && tsc -p src/app/tsconfig.json && tsc -p scripts/tsconfig.json"
   },
   "devDependencies": {
     "@awcms-lynx/app": "workspace:*",
