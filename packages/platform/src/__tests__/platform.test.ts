@@ -233,9 +233,9 @@ describe('runtime config', () => {
   describe('resolveRuntimeConfig applies the policy', () => {
     const lanUrl = 'http://192.168.1.20:4321';
     test('a production build refuses a LAN backend unless the build flag is set', () => {
-      expect(() =>
-        resolveRuntimeConfig({ apiBaseUrl: lanUrl, environment: 'production' }),
-      ).toThrow(/apiBaseUrl/);
+      expect(() => resolveRuntimeConfig({ apiBaseUrl: lanUrl, environment: 'production' })).toThrow(
+        /apiBaseUrl/,
+      );
       expect(
         resolveRuntimeConfig({
           apiBaseUrl: lanUrl,
@@ -256,9 +256,9 @@ describe('runtime config', () => {
     });
     test('globalProps cannot relax a production build', () => {
       const defaults = { apiBaseUrl: 'https://cms.example.id', environment: 'production' };
-      expect(
-        resolveRuntimeConfig(defaults, { environment: 'development' }).environment,
-      ).toBe('production');
+      expect(resolveRuntimeConfig(defaults, { environment: 'development' }).environment).toBe(
+        'production',
+      );
       expect(() =>
         resolveRuntimeConfig(defaults, { environment: 'development', apiBaseUrl: lanUrl }),
       ).toThrow(/apiBaseUrl/);
