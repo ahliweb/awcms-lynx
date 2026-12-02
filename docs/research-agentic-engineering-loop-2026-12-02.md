@@ -4,9 +4,9 @@
 
 ## Metadata
 
-- Version: v0.2.0
+- Version: v0.2.1
 - Last updated: 2026-12-02
-- Changeset: review revision. Reference claims corrected or downgraded to "reported by source, not verified"; internal claims checked against `main`; Indonesian mirror, changeset and index entry added.
+- Changeset: added pilot rollback and pass/fail criteria to the candidate pilot section.
 - Status: research and reference only. Non-binding: no Gate 9 or Gate 15 decision, no installation, no deployment. Every pilot item below is **proposed**.
 - Tracking: [#40](https://github.com/ahliweb/awcms-lynx/issues/40) (stays open).
 - Evidence snapshot: `origin/main` was `0fdc4e2f2521773b5131e9dc49f96cb9828efd44` (committed 2026-11-29) when this note was reviewed on 2026-12-02. Only the files named in this note were read; this is not a full code or CI audit.
@@ -30,6 +30,9 @@ Proposal: reuse these rules and records unchanged. Backend gaps found by a pilot
 - Synthetic staff and customer flows through `packages/client`: validate paths, headers, bodies, tenant and actor scope, idempotency, error handling, and that no secret reaches the bundle.
 - Report Android device, iOS, HarmonyOS proof-of-concept, web and desktop results separately; never infer success on a target that was not run.
 - Template builds and tests are not device evidence.
+- Pilot rollback: the pilot is synthetic with no production mutation. Rollback is to stop the pilot run and discard the pilot artifacts and branch; no state needs restoring. Reverting this documentation PR alone does not stop a pilot that has started.
+- Pass: each run produces a handoff note with the commit SHA and evidence, per-target results are reported separately, an independent reviewer finds no skipped gate, and no rule, code or dependency changes as a result of the pilot.
+- Fail: evidence is missing, a gate is bypassed, a result is inferred for a target that was not run, or a claim has no source. On failure the pilot stops and the findings are recorded in the tracker.
 
 ## Evidence and decision status
 
@@ -125,5 +128,6 @@ References:
 
 ## Changelog
 
+- v0.2.1 (2026-12-02): added pilot rollback and pass/fail criteria.
 - v0.2.0 (2026-12-02): review revision; references corrected, internal claims checked against `main`, Indonesian mirror, changeset and index entry added.
 - v0.1.0 (2026-12-02): initial non-binding research and pilot proposal.

@@ -4,9 +4,9 @@
 
 ## Metadata
 
-- Versi: v0.2.0
+- Versi: v0.2.1
 - Diperbarui: 2026-12-02
-- Changeset: revisi tinjauan. Klaim rujukan dikoreksi atau diturunkan menjadi "dilaporkan sumber, belum diverifikasi"; klaim internal diperiksa terhadap `main`; cermin Indonesia, changeset, dan entri indeks ditambahkan.
+- Changeset: menambahkan rollback pilot dan kriteria lulus/gagal pada bagian pilot kandidat.
 - Status: hanya riset dan rujukan. Tidak mengikat: tanpa keputusan gerbang 9 atau gerbang 15, tanpa pemasangan, tanpa deployment. Setiap butir pilot di bawah ini adalah **usulan**.
 - Pelacakan: [#40](https://github.com/ahliweb/awcms-lynx/issues/40) (tetap terbuka).
 - Snapshot bukti: `origin/main` adalah `0fdc4e2f2521773b5131e9dc49f96cb9828efd44` (commit 2026-11-29) saat catatan ini ditinjau pada 2026-12-02. Hanya berkas yang disebut di catatan ini yang dibaca; ini bukan audit kode atau CI penuh.
@@ -30,6 +30,9 @@ Usulan: pakai aturan dan catatan itu tanpa perubahan. Celah backend yang ditemuk
 - Alur staf dan pelanggan sintetis lewat `packages/client`: validasi path, header, isi, cakupan tenant dan aktor, idempotensi, penanganan galat, dan bahwa tidak ada rahasia yang masuk ke bundle.
 - Laporkan hasil perangkat Android, proof-of-concept iOS, HarmonyOS, web, dan desktop secara terpisah; jangan menyimpulkan keberhasilan pada target yang tidak dijalankan.
 - Build dan tes template bukan bukti perangkat.
+- Rollback pilot: pilot bersifat sintetis tanpa mutasi produksi. Rollback = hentikan run pilot, buang artefak dan branch pilot; tidak ada state yang dipulihkan. Revert PR dokumen ini saja tidak menghentikan pilot yang sudah berjalan.
+- Lulus: setiap run menghasilkan catatan handoff dengan SHA commit dan bukti, hasil per target dilaporkan terpisah, reviewer independen tidak menemukan gerbang yang dilompati, dan tidak ada perubahan aturan, kode, atau dependensi akibat pilot.
+- Gagal: bukti hilang, ada gerbang yang dilewati, hasil disimpulkan untuk target yang tidak dijalankan, atau ada klaim tanpa sumber. Bila gagal, pilot dihentikan dan temuan dicatat di pelacak.
 
 ## Bukti dan status keputusan
 
@@ -125,5 +128,6 @@ Rujukan:
 
 ## Changelog
 
+- v0.2.1 (2026-12-02): menambahkan rollback pilot dan kriteria lulus/gagal.
 - v0.2.0 (2026-12-02): revisi tinjauan; rujukan dikoreksi, klaim internal diperiksa terhadap `main`, cermin Indonesia, changeset, dan entri indeks ditambahkan.
 - v0.1.0 (2026-12-02): usulan riset dan pilot awal yang tidak mengikat.
