@@ -11,7 +11,7 @@
 | Bundle | Rspeedy / Rsbuild | `apps/mobile`, `apps/web`, `apps/desktop` | `bun run build`, `bun run build:desktop` |
 | Kontrak host native | pengujian unit platform (di dalam produk) | putar ulang `hosts/contract-test-vectors.json` | sesuai `hosts/README.md` |
 
-`bun run check` menjalankan lint, type-check, `bun test`, pengujian UI, dan build — langkah yang sama dengan `.github/workflows/ci.yml`.
+`bun run check` menjalankan lint, type-check, `bun test`, pengujian UI, dan build — langkah yang sama dengan `.github/workflows/ci.yml`. Workflow terpisah, `.github/workflows/keamanan.yml`, menjalankan leg keamanan (pemindaian rahasia, `bun audit`, SAST OpenGrep; lihat [`security.md`](security.md)). Secara lokal, `bun tools/ci/sast/opengrep-scan.ts scan` menjalankan langkah SAST; ia butuh binary OpenGrep terpin (sekitar 160 MB, diunduh sekali ke `~/.cache/opengrep`).
 
 ## Konvensi
 

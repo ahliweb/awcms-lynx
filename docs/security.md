@@ -43,13 +43,24 @@ Maps to MITRE ATT&CK T1557 (adversary-in-the-middle), OWASP MASVS-NETWORK and IS
 5. A new backend call goes through `packages/client`, never a raw `fetch` in a screen.
 6. Personal data (name, e-mail, phone, orders) is shown, not stored: the only persisted personal data is the `account` inside the customer session record.
 
+## Supply chain and CI
+
+| Control | What | Where |
+| --- | --- | --- |
+| Pinned actions | Every third-party GitHub Action is pinned to a full commit SHA with the tag in a trailing comment; `tests/repo-policy.test.ts` fails on any unpinned `uses:` | `.github/workflows/*.yml` |
+| Automated updates | Dependabot proposes weekly updates for `github-actions` and `bun` (minor and patch grouped); a person reviews and merges | `.github/dependabot.yml` |
+| Security leg | Check `keamanan / sast-rahasia-dependensi`, following the owner's internal cross-portfolio standard (no CodeQL): gitleaks (pinned version and checksum, commit range of the PR or push, `--redact`), `bun audit` (high and critical block; lower severities are reported only) and OpenGrep (pinned version and SHA256, a pinned copy of the opengrep-rules plus local rules; fails on a new `ERROR` outside the baseline) | `.github/workflows/keamanan.yml`, `tools/ci/sast/` |
+| SBOM and provenance | On a version tag only: a CycloneDX 1.6 SBOM and a signed build-provenance attestation for the bundles and the SBOM. `id-token: write` and `attestations: write` are granted to that one job; no secret is used | `.github/workflows/release-sbom.yml` |
+
+The SAST baseline may only shrink: a new entry is a hand edit with a written reason, reviewed by a person in the pull request. The workflow permissions default to `contents: read`.
+
 ## Standards mapping
 
 | Standard / regulation | What it asks | Where this repository answers |
 | --- | --- | --- |
 | OWASP MASVS v2 — STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE | Sensitive data in platform secure storage; TLS; platform interaction validated | ADR-0004; `hosts/` secure stores; host-side validation; `normaliseBaseUrl` |
 | OWASP ASVS 4.0 (V3 sessions, V8 data protection, V14 config) | Revocation, no secrets in client, hardened headers | logout semantics, `PUBLIC_*` rule, `apps/web/deploy/` headers |
-| ISO/IEC 27001:2022 + 27002:2022 (A.5.15 access control, A.8.24 cryptography, A.8.25–8.28 secure development, A.8.9 configuration) | Documented controls and secure SDLC | this page, ADRs, CI gates (`bun run check`), code review |
+| ISO/IEC 27001:2022 + 27002:2022 (A.5.15 access control, A.8.24 cryptography, A.8.25–8.28 secure development, A.8.9 configuration) | Documented controls and secure SDLC | this page, ADRs, CI gates (`bun run check`, the security leg), code review |
 | ISO/IEC 27005:2022 | Risk-based treatment | "Assets and threats" table; gaps recorded in `docs/backend-integration.md` |
 | ISO/IEC 27034 (application security) | Application security controls tied to the lifecycle | contract tests, lint rules forbidding `any`/non-null assertions, threat table per feature |
 | ISO/IEC 27701:2019 / 27018:2019 | PII minimisation and processing transparency | no PII cache beyond the session record; no analytics SDK in the template |

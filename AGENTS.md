@@ -20,6 +20,7 @@ Before any Lynx task, read the Lynx index: <https://lynxjs.org/llms.txt> (the of
 | `bun test` | pure-TS tests (client, platform, hosts' TS, `tests/`) |
 | `bun run test:ui` | ReactLynx tests (Rstest) |
 | `bun run release` | preview the next version from `.changesets/` |
+| `bun tools/ci/sast/opengrep-scan.ts scan` | OpenGrep SAST as the security leg runs it (new `ERROR` outside `tools/ci/sast/baseline.json` fails); see `docs/security.md` |
 
 ## Non-negotiable rules
 

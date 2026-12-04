@@ -2292,7 +2292,7 @@
           "request": {
             "method": "link.open",
             "params": {
-              "url": "ws://example.com/socket"
+              "url": "WS://example.com/socket"
             }
           },
           "expect": {
