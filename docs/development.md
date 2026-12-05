@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-bun install                       # Bun 1.4.4+, Node 22.18+ also required (ADR-0002)
+bun install                       # Bun 1.4.5+, Node 22.18+ also required (ADR-0002)
 cp .env.example apps/mobile/.env  # and apps/web/.env, apps/desktop/.env as needed
 ```
 

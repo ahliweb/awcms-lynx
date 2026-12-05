@@ -30,7 +30,7 @@ Repositori ini adalah "repositori aplikasi persona terpisah" yang diminta oleh a
 
 ## Mulai cepat
 
-Prasyarat: [Bun](https://bun.sh) 1.4.4+ **dan** [Node.js](https://nodejs.org) 22.18+ (toolchain Lynx berjalan di atas Node — [ADR-0002](docs/adr/0002-bun-workspace-with-node-runtime-for-the-lynx-toolchain.md)).
+Prasyarat: [Bun](https://bun.sh) 1.4.5+ **dan** [Node.js](https://nodejs.org) 22.18+ (toolchain Lynx berjalan di atas Node — [ADR-0002](docs/adr/0002-bun-workspace-with-node-runtime-for-the-lynx-toolchain.md)).
 
 ```bash
 bun install

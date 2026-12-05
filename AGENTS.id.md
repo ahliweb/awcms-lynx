@@ -14,7 +14,7 @@ Sebelum mengerjakan tugas Lynx apa pun, baca indeks Lynx: <https://lynxjs.org/ll
 
 | Perintah | Keterangan |
 | --- | --- |
-| `bun install` | instal (Bun 1.4.4+; Node 22.18+ juga harus terpasang — ADR-0002) |
+| `bun install` | instal (Bun 1.4.5+; Node 22.18+ juga harus terpasang — ADR-0002) |
 | `bun run dev` / `dev:web` / `dev:desktop` | jalankan pengembangan di Explorer / browser / desktop |
 | `bun run check` | lint + type-check + `bun test` + UI test + build — harus hijau sebelum PR |
 | `bun test` | tes TypeScript murni (client, platform, TypeScript host, `tests/`) |
