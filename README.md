@@ -30,7 +30,7 @@ It is the "separate persona-app repository" that awcms ADR-0146 and awcms-one AD
 
 ## Quick start
 
-Requirements: [Bun](https://bun.sh) 1.4.4+ **and** [Node.js](https://nodejs.org) 22.18+ (the Lynx toolchain runs under Node — [ADR-0002](docs/adr/0002-bun-workspace-with-node-runtime-for-the-lynx-toolchain.md)).
+Requirements: [Bun](https://bun.sh) 1.4.5+ **and** [Node.js](https://nodejs.org) 22.18+ (the Lynx toolchain runs under Node — [ADR-0002](docs/adr/0002-bun-workspace-with-node-runtime-for-the-lynx-toolchain.md)).
 
 ```bash
 bun install

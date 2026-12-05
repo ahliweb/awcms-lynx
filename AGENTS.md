@@ -14,7 +14,7 @@ Before any Lynx task, read the Lynx index: <https://lynxjs.org/llms.txt> (the of
 
 | Command | What |
 | --- | --- |
-| `bun install` | install (Bun 1.4.4+; Node 22.18+ must also be present — ADR-0002) |
+| `bun install` | install (Bun 1.4.5+; Node 22.18+ must also be present — ADR-0002) |
 | `bun run dev` / `dev:web` / `dev:desktop` | develop on Explorer / browser / desktop |
 | `bun run check` | lint + type-check + `bun test` + UI tests + builds — must be green before a PR |
 | `bun test` | pure-TS tests (client, platform, hosts' TS, `tests/`) |

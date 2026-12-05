@@ -10,7 +10,7 @@ The browser build is [`apps/web`](../web); this package has no web target on pur
 ## Requirements
 
 - macOS (arm64 or x64) or Windows (x64) to **run and package** the app.
-- Node `^22.18 || ^24 || ^26` (Lynxtron's requirement) and Bun >= 1.4.4 at the repo root.
+- Node `^22.18 || ^24 || ^26` (Lynxtron's requirement) and Bun >= 1.4.5 at the repo root.
 - Lynxtron runs on Linux x64 only headless (`windowless: true`), which this host does not
   use: no Linux desktop target.
 
