@@ -1,0 +1,71 @@
+# SBOM (CycloneDX) and build provenance for release builds. Runs only on a version
+# tag (the tag `bun run release --apply --tag` creates) or by hand; it never runs on
+# pull requests, so it cannot be triggered by a fork. No secrets are used.
+#
+# Provenance is a signed SLSA attestation made with the workflow's OIDC identity
+# (Sigstore). That needs two permissions, `id-token: write` and `attestations: write`,
+# which are granted to the `sbom-provenance` job only; the workflow default stays
+# `contents: read`. Verify an artifact with:
+#   gh attestation verify <file> --repo ahliweb/awcms-lynx
+name: release-sbom
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sbom-provenance:
+    name: release-sbom / sbom-provenance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # Sigstore OIDC identity for the attestation
+      attestations: write # store the attestation for this repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      # The Lynx toolchain runs under Node (ADR-0002); npm is also what the SBOM tool reads.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.18'
+
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+
+      # CycloneDX 1.6 JSON of every workspace's resolved dependencies. The tool version
+      # is pinned; it reads the installed tree, so it runs after `bun install`.
+      - name: Generate SBOM (CycloneDX)
+        run: >
+          npx --yes @cyclonedx/cyclonedx-npm@7.0.1
+          --spec-version 1.6 --output-format JSON --output-reproducible
+          --output-file "$RUNNER_TEMP/bom.cdx.json"
+
+      - name: Attest build provenance (bundles)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            apps/mobile/dist/*.bundle
+            apps/web/dist/**/*
+
+      - name: Attest SBOM
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/bom.cdx.json
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-sbom
+          path: ${{ runner.temp }}/bom.cdx.json
+          retention-days: 90
+          if-no-files-found: error

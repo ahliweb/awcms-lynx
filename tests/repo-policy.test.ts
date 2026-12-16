@@ -157,6 +157,53 @@ test('host contract version and methods are mirrored in the native test vectors'
   for (const method of HOST_METHODS) expect(exercised.has(method)).toBe(true);
 });
 
+describe('supply chain: GitHub Actions workflows', () => {
+  const dir = join(ROOT, '.github/workflows');
+  const workflows = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
+
+  test('there are workflows to check', () => {
+    expect(workflows).toContain('ci.yml');
+    expect(workflows).toContain('keamanan.yml');
+  });
+
+  for (const name of workflows) {
+    const text = read(join(dir, name));
+    const uses = [...text.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)(.*)$/gm)].map(
+      ([, ref = '', rest = '']) => ({ ref, rest }),
+    );
+
+    test(`${name}: every third-party action is pinned to a full commit SHA with the tag in a comment`, () => {
+      for (const { ref, rest } of uses) {
+        if (ref.startsWith('./')) continue; // local action
+        expect({ name, ref, pinned: /@[0-9a-f]{40}$/.test(ref) }).toEqual({
+          name,
+          ref,
+          pinned: true,
+        });
+        expect({ name, ref, tagComment: /^\s*#\s*v?\d/.test(rest) }).toEqual({
+          name,
+          ref,
+          tagComment: true,
+        });
+      }
+    });
+
+    test(`${name}: default token permissions are read-only`, () => {
+      expect(/^permissions:\s*\n\s+contents:\s*read\s*$/m.test(text)).toBe(true);
+    });
+
+    test(`${name}: no CodeQL (the security leg is gitleaks, bun audit and OpenGrep)`, () => {
+      expect(uses.some(({ ref }) => /codeql/i.test(ref))).toBe(false);
+    });
+  }
+
+  test('Dependabot covers github-actions and bun', () => {
+    const text = read(join(ROOT, '.github/dependabot.yml'));
+    expect(text).toContain('package-ecosystem: github-actions');
+    expect(text).toContain('package-ecosystem: bun');
+  });
+});
+
 describe('documentation', () => {
   test('every ADR is listed in docs/adr/README.md', () => {
     const index = read(join(ROOT, 'docs/adr/README.md'));

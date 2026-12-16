@@ -9,7 +9,7 @@
 | Bundles | Rspeedy / Rsbuild | `apps/mobile`, `apps/web`, `apps/desktop` | `bun run build`, `bun run build:desktop` |
 | Native host contract | platform unit tests (in the product) | replay `hosts/contract-test-vectors.json` | per `hosts/README.md` |
 
-`bun run check` runs lint, type-check, `bun test`, the UI tests and the builds — the same steps as `.github/workflows/ci.yml`.
+`bun run check` runs lint, type-check, `bun test`, the UI tests and the builds — the same steps as `.github/workflows/ci.yml`. A separate workflow, `.github/workflows/keamanan.yml`, runs the security leg (secret scan, `bun audit`, OpenGrep SAST; see [`security.md`](security.md)). Locally, `bun tools/ci/sast/opengrep-scan.ts scan` runs the SAST step; it needs the pinned OpenGrep binary (about 160 MB, downloaded once into `~/.cache/opengrep`).
 
 ## Conventions
 

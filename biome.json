@@ -16,5 +16,16 @@
       "style": { "noNonNullAssertion": "error" }
     }
   },
+  "overrides": [
+    {
+      "includes": ["tools/ci/sast/**"],
+      "linter": {
+        "rules": {
+          "style": { "noNonNullAssertion": "off", "useTemplate": "off" },
+          "complexity": { "useOptionalChain": "off" }
+        }
+      }
+    }
+  ],
   "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } }
 }
