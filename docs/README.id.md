@@ -19,6 +19,7 @@
 | [`research-ai-assisted-design-evidence-2026-11-28.md`](research-ai-assisted-design-evidence-2026-11-28.md) | Anda menilai bukti desain dan spesifikasi berbantuan AI untuk templat persona khusus klien: sumber beserta status verifikasi, cakupan pilot, kontrak bukti, koordinasi GitHub Projects (riset saja, usulan) |
 | [`research-agentic-engineering-loop-2026-12-02.md`](research-agentic-engineering-loop-2026-12-02.md) | Anda menilai loop rekayasa agentik untuk templat persona khusus klien: pemetaan siklus hidup, catatan serah terima, kontrol risiko, pengukuran pilot, sumber beserta status verifikasi (hanya riset, usulan) |
 | [`ai-quality-adoption.md`](ai-quality-adoption.md) | Anda menilai pemeriksaan kualitas keluaran AI per tugas dan batas lisensi sumber konsep eksternal untuk template khusus klien ini (rujukan, usulan) |
+| [`input-validation-and-sanitization.id.md`](input-validation-and-sanitization.id.md) | Anda menambah atau mengubah field formulir, parameter panggilan backend, deep link, atau tautan eksternal: validasi daftar putih, penyandian keluaran, titik berisiko, uji negatif (rujukan, standar internal) |
 | [`adr/`](adr/README.md) | Anda ingin tahu mengapa sesuatu dibuat seperti itu |
 | [`../hosts/README.md`](../hosts/README.md) | Anda membangun host native |
 
