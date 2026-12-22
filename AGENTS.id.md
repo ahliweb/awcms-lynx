@@ -64,21 +64,23 @@ Sebelum mengerjakan tugas Lynx apa pun, baca indeks Lynx: <https://lynxjs.org/ll
 
 ## Orchestrator & agent (model AI)
 
-> Standar lintas-portofolio internal tentang tingkatan model AI (snapshot 2026-10-28). Harga, effort, dan lini model dipelihara di standar internal itu — jangan disalin ke repo ini.
+> Standar lintas-portofolio internal tentang tingkatan model AI (snapshot 2026-12-22). Harga, effort, dan lini model dipelihara di standar internal itu — jangan disalin ke repo ini.
 
 Pekerjaan yang perlu dipecah ke beberapa agent memakai pola **orchestrator → agent**. Orchestrator memecah pekerjaan, membagi tugas, mengatur ketergantungan, lalu memeriksa dan menyatukan hasil; agent mengerjakan satu bagian yang sudah dibatasi.
 
 | Peran | Claude Code | Codex / OpenAI |
 | --- | --- | --- |
-| Orchestrator | Opus 5.5, effort `high` | GPT-6.1 Sol, `high` |
-| Agent kompleks — lintas komponen, keamanan, integrasi, risiko regresi | Sonnet 5.5, `medium` (subagent `pelaksana-kompleks`) | GPT-6.1 Sol atau Terra, `medium` |
-| Agent sederhana — mekanis, terdefinisi jelas, risiko rendah | Haiku 5.5, `low` (subagent `pelaksana-sederhana`) | GPT-6 Luna atau Terra, `low` |
+| Orchestrator (bawaan: tingkat 3 dari 5) | Sonnet 5.6, effort `high` | GPT-6.2 Sol, `high` |
+| Orchestrator (naik, hanya lewat pemicu di bawah) | Opus 5.6 (tingkat 4), lalu Fable 5.2 (tingkat 5) | GPT-6.3 Astra `high` (tingkat 4), lalu GPT-6.3 Astra `xhigh` (tingkat 5) |
+| Agent kompleks — lintas komponen, keamanan, integrasi, risiko regresi | Sonnet 5.6, `medium` (`high` bila risiko tinggi; subagent `pelaksana-kompleks`) | GPT-6.2 Sol, `medium` |
+| Agent sederhana — mekanis, terdefinisi jelas, risiko rendah (tingkat 2) | Haiku 5.5, `low` (subagent `pelaksana-sederhana`) | GPT-6.1 Terra, `low` |
+| Agent klasifikasi (tingkat 1: klasifikasi, ekstraksi, routing; bukan pelaksana kode) | Haiku 5.5, `low` | GPT-6 Luna, `low` |
 
-Pekerjaan kritis (arsitektur, keamanan, migrasi besar): orchestrator Fable 5.1 `high`–`xhigh`, agent kompleks Opus 5.5 `high`.
+Orchestrator bawaan adalah tingkat 3 dari lima tingkat seragam tiap provider (DL-201, mengamandemen DL-196 dan DL-198; versi model diperbarui lewat DL-205); tingkat 2 dan 1 tidak pernah menjadi orchestrator. Di Codex, tingkat 4 dan 5 memakai model yang sama dan hanya dibedakan oleh effort. Model sesi tetap pilihan pemilik: agent TIDAK BOLEH mengganti model sesinya sendiri. Orchestrator menilai kebutuhan dari isi permintaan dan **naik satu tingkat** (3 ke 4) bila pekerjaan multi-agent paralel (3 pelaksana atau lebih), lintas repo (2 repo atau lebih), atau menyentuh keamanan, autentikasi, RLS, kriptografi, migrasi skema atau data, atau keputusan arsitektur; **naik dua tingkat** (3 ke 5) bila kritis dan sekaligus lintas repo atau multi-agent. Naik dan turun bertahap satu tingkat sekali dengan catatan satu baris (pemicu, bukti, model sesi nyata) di badan PR atau laporan sesi, lalu dipindahkan ke issue atau PR (EKS-19); penggantian model sesi disajikan ke pemilik lewat dialog pilihan baku. Peninjau read-only (tanpa hak tulis) satu tingkat di atas sesi; tingkat tertinggi hanya dengan bukti kebutuhan tercatat. Pelaksana boleh setingkat orchestrator, tidak lebih tinggi. Rincian ada di standar lintas-portofolio internal (EKS-23).
 
 Aturan:
 
-1. **Jangan memecah tugas kecil.** Coba satu model kuat (Opus 5.5 / GPT-6.1 Sol) dengan effort rendah lebih dulu.
+1. **Jangan memecah tugas kecil.** Kerjakan langsung bila lebih murah daripada mendelegasikan.
 2. **Naikkan, jangan menebak.** Agent sederhana yang menemukan ambiguitas, risiko, atau sentuhan arsitektur berhenti dan mengembalikan tugas ke orchestrator, yang memindahkannya ke agent kompleks.
 3. **Agent paralel terisolasi.** Tidak boleh menyentuh file atau modul yang sama; tugas yang saling bergantung dijalankan berurutan.
 4. **Verifikasi tetap di orchestrator.** Diff, uji, dan angka dicek sendiri sebelum dipakai; laporan agent bukan bukti.
