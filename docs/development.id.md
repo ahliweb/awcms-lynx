@@ -43,4 +43,4 @@ Lakukan debug dengan [Lynx DevTool](https://github.com/lynx-family/lynx-devtool/
 
 ## Rilis
 
-`bun run release` menampilkan pratinjau versi berikutnya dari changeset yang tertunda; `bun run release --apply --tag` menggabungkannya ke `CHANGELOG.md`, menaikkan versi setiap workspace, dan memberi tag `vX.Y.Z`. Push commit dan tag-nya.
+`bun run release` menampilkan pratinjau versi berikutnya dari changeset yang tertunda; `bun run release --apply --tag` menggabungkannya ke `CHANGELOG.md`, menaikkan versi setiap workspace, dan memberi tag `vX.Y.Z`. Push commit dan tag-nya. Tag itu juga menjalankan `.github/workflows/release-sbom.yml`, yang membangun bundle, membuat SBOM CycloneDX, dan menandatangani atestasi provenance build (verifikasi dengan `gh attestation verify <berkas> --repo ahliweb/awcms-lynx`).
