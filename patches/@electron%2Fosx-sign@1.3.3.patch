@@ -1,0 +1,27 @@
+diff --git a/dist/cjs/util-provisioning-profiles.js b/dist/cjs/util-provisioning-profiles.js
+index 2c1b7e50f75eb7ac068e2463d202618b3c90efa3..4594da7dce24fc54f0fee2e3e26a352ef221a5b7 100644
+--- a/dist/cjs/util-provisioning-profiles.js
++++ b/dist/cjs/util-provisioning-profiles.js
+@@ -29,7 +29,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.preEmbedProvisioningProfile = exports.findProvisioningProfiles = exports.getProvisioningProfile = exports.ProvisioningProfile = void 0;
+ const fs = __importStar(require("fs-extra"));
+ const path = __importStar(require("path"));
+-const plist_1 = __importDefault(require("plist"));
++// plist 5 is an ES module without a default export
++const plist_1 = { default: require("plist") };
+ const util_1 = require("./util");
+ class ProvisioningProfile {
+     constructor(filePath, message) {
+diff --git a/dist/esm/util-provisioning-profiles.js b/dist/esm/util-provisioning-profiles.js
+index 62d0fead71bb4481c09cab255a1387682db3611f..0a330eaa7de028ad81abf9d21acfe63dba1c325f 100644
+--- a/dist/esm/util-provisioning-profiles.js
++++ b/dist/esm/util-provisioning-profiles.js
+@@ -1,6 +1,7 @@
+ import * as fs from 'fs-extra';
+ import * as path from 'path';
+-import plist from 'plist';
++// plist 5 is an ES module without a default export
++import * as plist from 'plist';
+ import { debugLog, debugWarn, getAppContentsPath, compactFlattenedList, execFileAsync } from './util';
+ export class ProvisioningProfile {
+     constructor(filePath, message) {
