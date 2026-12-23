@@ -47,6 +47,20 @@ Bun skips dependency `postinstall` scripts unless they are trusted. Two matter h
   then `bun run --cwd apps/desktop pack`. This path is **not verified** here (see below); do not
   commit the resulting `trustedDependencies` change.
 
+### Replaced packages below the packager
+
+Some packages below the packager are asked for in versions with known advisories. The root
+`package.json` replaces them (`overrides`), and `patches/` adapts `pacote`, `node-gyp` and
+`@electron/osx-sign` to the newer `tar` and `plist`. `tests/tar8-patches.test.ts` and
+`tests/plist5-patch.test.ts` guard the patches.
+
+- `app-builder-lib` stays at 26.13.0: `@lynx-js/lynxtron-builder` 0.0.30 patches exactly that
+  version. One high advisory stays open with it (GHSA-7g7r-gx96-252g). It is about AppImage files,
+  which `electron-builder.yml` does not build.
+- Do not move `@lynx-js/lynxtron-builder` to 0.0.31 or later to get a clean `bun audit`. Those
+  releases carry the packager inside the package (`vendor/`, 329 MB) in the same old versions,
+  where `bun audit` does not see them. Checked for 0.0.31 and 0.0.35.
+
 ## How it works
 
 ```

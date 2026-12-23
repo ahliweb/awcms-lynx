@@ -64,21 +64,23 @@ Before any Lynx task, read the Lynx index: <https://lynxjs.org/llms.txt> (the of
 
 ## Orchestrator and agents (AI models)
 
-> Internal cross-portfolio standard on AI model tiers (snapshot 2026-10-28). Prices, effort levels and model lines are maintained in that standard — do not copy them into this repository.
+> Internal cross-portfolio standard on AI model tiers (snapshot 2026-12-22). Prices, effort levels and model lines are maintained in that standard — do not copy them into this repository.
 
 Work that has to be split across several agents follows the **orchestrator → agent** pattern. The orchestrator decomposes the work, assigns tasks, manages dependencies, then checks and integrates the results; an agent carries out one bounded part.
 
 | Role | Claude Code | Codex / OpenAI |
 | --- | --- | --- |
-| Orchestrator | Opus 5.5, effort `high` | GPT-6.1 Sol, `high` |
-| Complex agent — cross-component, security, integration, regression risk | Sonnet 5.5, `medium` (subagent `pelaksana-kompleks`) | GPT-6.1 Sol or Terra, `medium` |
-| Simple agent — mechanical, well-defined, low risk | Haiku 5.5, `low` (subagent `pelaksana-sederhana`) | GPT-6 Luna or Terra, `low` |
+| Orchestrator (default: tier 3 of 5) | Sonnet 5.6, effort `high` | GPT-6.2 Sol, `high` |
+| Orchestrator (raised, only through the triggers below) | Opus 5.6 (tier 4), then Fable 5.2 (tier 5) | GPT-6.3 Astra `high` (tier 4), then GPT-6.3 Astra `xhigh` (tier 5) |
+| Complex agent — cross-component, security, integration, regression risk | Sonnet 5.6, `medium` (`high` when risk is high; subagent `pelaksana-kompleks`) | GPT-6.2 Sol, `medium` |
+| Simple agent — mechanical, well-defined, low risk (tier 2) | Haiku 5.5, `low` (subagent `pelaksana-sederhana`) | GPT-6.1 Terra, `low` |
+| Classification agent (tier 1: classification, extraction, routing; not a code executor) | Haiku 5.5, `low` | GPT-6 Luna, `low` |
 
-Critical work (architecture, security, large migrations): orchestrator Fable 5.1 `high`–`xhigh`, complex agent Opus 5.5 `high`.
+The default orchestrator is tier 3 of five uniform tiers per provider (DL-201, amending DL-196 and DL-198; model versions updated by DL-205); tiers 2 and 1 are never orchestrators. On Codex, tiers 4 and 5 are the same model and differ only in effort. The session model stays the owner's choice: an agent MUST NOT change its own session model. The orchestrator assesses the need from the request and **raises one tier** (3 to 4) when the work is multi-agent parallel (3 executors or more), cross-repository (2 repositories or more), or touches security, authentication, RLS, cryptography, schema or data migration, or an architecture decision; it **raises two tiers** (3 to 5) when the work is critical and also cross-repository or multi-agent. Each step moves one tier, with a one-line record (trigger, evidence, real session model) in the PR body or session report, later moved to the issue or PR (EKS-19); a session-model change is offered to the owner through the standard choice dialog. A read-only reviewer (no write access) runs one tier above the session; the highest tier only with a recorded evidence of need. Executors may match the orchestrator tier but never exceed it. Details are in the internal cross-portfolio standard (EKS-23).
 
 Rules:
 
-1. **Do not split small tasks.** Try one strong model (Opus 5.5 / GPT-6.1 Sol) at low effort first.
+1. **Do not split small tasks.** Do them directly when that is cheaper than delegating.
 2. **Escalate, do not guess.** A simple agent that finds ambiguity, risk or an architectural touch stops and hands the task back to the orchestrator, which moves it to a complex agent.
 3. **Parallel agents are isolated.** They never touch the same files or modules; dependent tasks run sequentially.
 4. **Verification stays with the orchestrator.** Diffs, tests and numbers are checked first-hand before use; an agent's report is not evidence.
