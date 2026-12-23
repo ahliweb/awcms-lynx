@@ -88,3 +88,9 @@ Rules:
 6. **This repository's rules still apply** to every agent — workflow, gates, security guardrails, commit conventions.
 
 The subagent definitions live in [`.claude/agents/`](.claude/agents/) (written in Indonesian, the portfolio's working language for agent instructions).
+
+## Code language (US English)
+
+> The owner's internal cross-portfolio standard (DL-165, EKS-27; enforcement: DL-185).
+
+- **EKS-27 Code is written in US English (DL-165).** Code, scripts, comments, and any other text inside code (identifiers, logs, technical error messages, CLI output, test names, CI job names) that is new or changed MUST be in American English, **even when the prompt is in another language**. This includes file and script names, CLI subcommands and flags, names of environment variables and state files, and protocol verbs; copying the style of older Indonesian scripts is not an exception. The agent answers and reports in the language of the user's prompt. End-user text follows the product's i18n, and this rule does not govern documents outside code, commit messages, pull requests, or issues. An existing identifier MUST NOT be renamed in a pull request with another purpose, and public contracts (database schema, API, events, environment variables, CLI flags) change only through a compatible migration and an ADR or DL of this repository. If a local code language rule of this repository conflicts with this one, the agent stops and reports it.
